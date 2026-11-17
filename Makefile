@@ -120,12 +120,16 @@ check-sim-tools: check-sources
 check-lint-tools: check-sources
 	@test -n "$(VERILATOR)" || { echo 'verilator not found in PATH'; exit 1; }
 
+COCOTB_GOALS := sim test test-all test-% make-% regression
+
+ifneq ($(filter $(COCOTB_GOALS),$(MAKECMDGOALS)),)
 ifneq ($(strip $(COCOTB_CONFIG)),)
 COCOTB_MAKEFILES := $(shell "$(COCOTB_CONFIG)" --makefiles)
 include $(COCOTB_MAKEFILES)/Makefile.sim
 else
 .PHONY: sim
 sim: check-sim-tools
+endif
 endif
 
 TEST_TOPS := apb_cdc buf_sram ctrl_fsm host_mem_bridge pe res_sram systolic_array sys_top
