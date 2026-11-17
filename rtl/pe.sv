@@ -1,139 +1,136 @@
 `default_nettype none
 module pe #(
-    parameter int DW = sys_pkg::p_dw,
-    parameter int ACC_W = sys_pkg::p_acc_w
+    parameter int DW = 8,
+    parameter int ACC_W = 19
 ) (
-    input logic i_clk_w,
-    input logic i_clk_adv,
-    input logic signed [DW-1:0] i_w,
-    input logic signed [DW-1:0] i_a,
-    input logic signed [ACC_W-1:0] i_psum,
+    input  logic i_clk_w,
+    input  logic i_clk_adv,
+
+    input  logic signed [DW-1:0] i_w,
+    input  logic signed [DW-1:0] i_a,
+    input  logic signed [ACC_W-1:0] i_psum,
+
     output logic signed [DW-1:0] o_w,
     output logic signed [DW-1:0] o_a,
     output logic signed [ACC_W-1:0] o_psum
 );
 
-`ifndef SYNTHESIS
-initial begin
-    if (DW != 8)
-        $error("pe currently implements an 8-bit Booth multiplier (DW=%0d)", DW);
-    if (ACC_W < 2*DW)
-        $error("pe ACC_W must be at least 2*DW (ACC_W=%0d, DW=%0d)", ACC_W, DW);
-end
-`endif
+localparam int NPP = (DW + 1) / 2;
 
-localparam int NL = $clog2(ACC_W);
-localparam int KL = NL / 2;
-
-function automatic logic [ACC_W-1:0] csa_s(input logic [ACC_W-1:0] x, y, z);
-    csa_s = x ^ y ^ z;
-endfunction
-
-function automatic logic [ACC_W-1:0] csa_c(input logic [ACC_W-1:0] x, y, z);
-    csa_c = ((x & y) | (x & z) | (y & z)) << 1;
-endfunction
-
-function automatic logic [2*ACC_W-1:0] ks_step(input logic [2*ACC_W-1:0] gp, input int d);
-    logic [ACC_W-1:0] g, p, gn, pn;
-    g = gp[2*ACC_W-1:ACC_W];
-    p = gp[ACC_W-1:0];
-
-    for (int i = 0; i < ACC_W; i++) begin
-        if (i >= d) begin
-            gn[i] = g[i] | (p[i] & g[i-d]);
-            pn[i] = p[i] & p[i-d];
-        end else begin
-            gn[i] = g[i];
-            pn[i] = p[i];
-        end
-    end
-
-    ks_step = {gn, pn};
-endfunction
-
-logic signed [DW-1:0] a1, a2, a3, a4, a5, a6;
-logic [ACC_W-1:0] p1;
-logic [ACC_W-1:0] w_ext;
-logic [ACC_W-1:0] r0, r1, r2, r3, r4, r5, r6, r7;
-
-logic [ACC_W-1:0] t1_s0, t1_c0, t1_s1, t1_c1, t1_s2, t1_c2;
-logic [ACC_W-1:0] t2_s0, t2_c0, t2_s1, t2_c1;
-logic [ACC_W-1:0] t3_s, t3_c, t3_x;
-logic [ACC_W-1:0] t4_s, t4_c;
-logic [ACC_W-1:0] t5_p;
-logic [2*ACC_W-1:0] t5_gp;
-logic [2*ACC_W-1:0] ks_a, ks_b;
-logic [ACC_W-1:0] sum_d;
+// s1 capture
+logic signed [DW-1:0] a_q;
+logic signed [DW-1:0] w_q;
+logic signed [ACC_W-1:0] psum_q;
 
 always_ff @(posedge i_clk_w) begin
     o_w <= i_w;
 end
 
-assign w_ext = {{(ACC_W-DW){o_w[DW-1]}}, o_w};
-
-always_comb begin
-    r0 = a1[0] ? w_ext : '0;
-    r1 = (a1[1] ? (w_ext << 1) : '0) | ACC_W'(a1[7]);
-    r2 = a1[2] ? (w_ext << 2) : '0;
-    r3 = a1[3] ? (w_ext << 3) : '0;
-    r4 = a1[4] ? (w_ext << 4) : '0;
-    r5 = a1[5] ? (w_ext << 5) : '0;
-    r6 = a1[6] ? (w_ext << 6) : '0;
-    r7 = a1[7] ? ~(w_ext << 7) : '0;
-end
-
-always_comb begin
-    ks_a = {t4_s & t4_c, t4_s ^ t4_c};
-
-    for (int k = 0; k < KL; k++) begin
-        ks_a = ks_step(ks_a, 1 << k);
-    end
-end
-
-always_comb begin
-    ks_b = t5_gp;
-
-    for (int k = KL; k < NL; k++) begin
-        ks_b = ks_step(ks_b, 1 << k);
-    end
-
-    sum_d = t5_p ^ {ks_b[2*ACC_W-2:ACC_W], 1'b0};
-end
-
 always_ff @(posedge i_clk_adv) begin
-    a1 <= i_a;
-    p1 <= i_psum;
+    a_q<= i_a;
+    w_q <= o_w;
+    psum_q <= i_psum;
+end
 
-    a2 <= a1;
-    a3 <= a2;
-    a4 <= a3;
-    a5 <= a4;
-    a6 <= a5;
-    o_a <= a6;
+// s2; raid 4 booth partial prod
+logic [2*NPP:0] booth_bits;
 
-    t1_s0 <= csa_s(r0, r1, r2);
-    t1_c0 <= csa_c(r0, r1, r2);
-    t1_s1 <= csa_s(r3, r4, r5);
-    t1_c1 <= csa_c(r3, r4, r5);
-    t1_s2 <= csa_s(r6, r7, p1);
-    t1_c2 <= csa_c(r6, r7, p1);
+logic signed [DW+1:0] pp_raw [0:NPP-1];
+logic signed [ACC_W-1:0] pp_ext [0:NPP-1];
+logic signed [ACC_W-1:0] pp_shifted [0:NPP-1];
 
-    t2_s0 <= csa_s(t1_s0, t1_c0, t1_s1);
-    t2_c0 <= csa_c(t1_s0, t1_c0, t1_s1);
-    t2_s1 <= csa_s(t1_c1, t1_s2, t1_c2);
-    t2_c1 <= csa_c(t1_c1, t1_s2, t1_c2);
+function automatic logic signed [DW+1:0] booth_pp(
+    input logic [2:0] code,
+    input logic signed [DW-1:0] m
+);
+    logic signed [DW+1:0] m_ext;
+    begin
+        m_ext = {{2{m[DW-1]}}, m};
 
-    t3_s <= csa_s(t2_s0, t2_c0, t2_s1);
-    t3_c <= csa_c(t2_s0, t2_c0, t2_s1);
-    t3_x <= t2_c1;
+        case (code)
+            3'b001, 3'b010: booth_pp = m_ext;
+            3'b011: booth_pp = m_ext <<< 1;
+            3'b100: booth_pp = -(m_ext <<< 1);
+            3'b101, 3'b110: booth_pp = -m_ext;
+            default: booth_pp = '0;
+        endcase
+    end
+endfunction
 
-    t4_s <= csa_s(t3_s, t3_c, t3_x);
-    t4_c <= csa_c(t3_s, t3_c, t3_x);
+assign booth_bits = {{(2*NPP-DW){w_q[DW-1]}}, w_q, 1'b0};
 
-    t5_p <= t4_s ^ t4_c;
-    t5_gp <= ks_a;
+always_comb begin
+    for (int k = 0; k < NPP; k++) begin
+        pp_raw[k] = booth_pp(booth_bits[2*k +: 3], a_q);
+        pp_ext[k] = {{(ACC_W-(DW+2)){pp_raw[k][DW+1]}}, pp_raw[k]};
+        pp_shifted[k] = pp_ext[k] <<< (2*k);
+    end
+end
 
-    o_psum <= sum_d;
+// s2: pprod
+logic [ACC_W-1:0] pp0_q, pp1_q;
+logic [ACC_W-1:0] pp2_q, pp3_q;
+logic signed [ACC_W-1:0] psum_s2_q;
+always_ff @(posedge i_clk_adv) begin
+    pp0_q <= pp_shifted[0];
+    pp1_q <= pp_shifted[1];
+    pp2_q <= pp_shifted[2];
+    pp3_q <= pp_shifted[3];
+    psum_s2_q <= psum_q;
+end
+
+function automatic logic [ACC_W-1:0] csa_sum(input logic [ACC_W-1:0] x, y, z);
+    csa_sum = x ^ y ^ z;
+endfunction
+
+function automatic logic [ACC_W-1:0] csa_carry(input logic [ACC_W-1:0] x, y, z);
+    logic [ACC_W-1:0] majority;
+    begin
+        majority = (x & y) | (x & z) | (y & z);
+        csa_carry = {majority[ACC_W-2:0], 1'b0};
+    end
+endfunction
+
+// csa: 4 partial prods -> 3 operands
+logic [ACC_W-1:0] s1_q, c1_q;
+logic [ACC_W-1:0] pp3_s3_q;
+logic signed [ACC_W-1:0] psum_s3_q;
+always_ff @(posedge i_clk_adv) begin
+    s1_q <= csa_sum(pp0_q, pp1_q, pp2_q);
+    c1_q <= csa_carry(pp0_q, pp1_q, pp2_q);
+    pp3_s3_q <= pp3_q;
+    psum_s3_q <= psum_s2_q;
+end
+
+// s4: csa 3 operand -> 2 operand
+logic [ACC_W-1:0] s2_q, c2_q;
+logic signed [ACC_W-1:0] psum_s4_q;
+always_ff @(posedge i_clk_adv) begin
+    s2_q <= csa_sum(s1_q, c1_q, pp3_s3_q);
+    c2_q <= csa_carry(s1_q, c1_q, pp3_s3_q);
+    psum_s4_q <= psum_s3_q;
+end
+
+// s5: psum csa
+logic [ACC_W-1:0] s3_q, c3_q;
+always_ff @(posedge i_clk_adv) begin
+    s3_q <= csa_sum(s2_q, c2_q, psum_s4_q);
+    c3_q <= csa_carry(s2_q, c2_q, psum_s4_q);
+end
+
+// s6: carry propagation 
+always_ff @(posedge i_clk_adv) begin
+    o_psum <= $signed(s3_q) + $signed(c3_q);
+end
+
+// activation alignment
+logic signed [DW-1:0] a_pipe [1:4];
+always_ff @(posedge i_clk_adv) begin
+    a_pipe[1] <= a_q;
+    a_pipe[2] <= a_pipe[1];
+    a_pipe[3] <= a_pipe[2];
+    a_pipe[4] <= a_pipe[3];
+    o_a <= a_pipe[4];
 end
 
 endmodule

@@ -4,13 +4,14 @@ module reset_sync (
     input logic arstn,
     output logic rstn_sync
 );
-(* ASYNC_REG = "TRUE" *) logic [1:0] sync_q;
+(* ASYNC_REG = "TRUE", keep = "true", dont_touch = "true" *) logic [1:0] sync_q;
 
 always_ff @(posedge clk or negedge arstn) begin
-    if (!arstn)
+    if (!arstn) begin
         sync_q <= 2'b00;
-    else
+    end else begin
         sync_q <= {sync_q[0], 1'b1};
+    end
 end
 
 assign rstn_sync = sync_q[1];
