@@ -1,0 +1,133 @@
+addrmap sys_csr {
+    default regwidth = 32;
+    default accesswidth = 32;
+
+    reg {
+        field {
+            sw = r;
+            hw = na;
+            reset = 32'h5A01_0003;
+            desc = "Design identifier and revision.";
+        } VALUE[31:0];
+    } ID @ 0x00;
+
+    reg {
+        field {
+            sw = rw;
+            hw = r;
+            reset = 1'b0;
+            singlepulse = true;
+            desc = "Start one GEMM tile job.";
+        } START[0:0];
+        field {
+            sw = rw;
+            hw = r;
+            reset = 1'b0;
+            desc = "Load the eight weight words before running activations.";
+        } W_LOAD[1:1];
+        field {
+            sw = rw;
+            hw = r;
+            reset = 1'b0;
+            desc = "Enable the completion/error interrupt level.";
+        } IRQ_EN[2:2];
+    } CTRL @ 0x04;
+
+    reg {
+        field {
+            sw = r;
+            hw = w;
+            reset = 1'b0;
+            desc = "Core owns the three SRAM buffers while set.";
+        } BUSY[0:0];
+        field {
+            sw = rw;
+            hw = w;
+            we;
+            woclr;
+            precedence = hw;
+            reset = 1'b0;
+            desc = "Sticky completion flag; software writes one to clear.";
+        } DONE[1:1];
+        field {
+            sw = rw;
+            hw = w;
+            we;
+            woclr;
+            precedence = hw;
+            reset = 1'b0;
+            desc = "Sticky job error flag; software writes one to clear.";
+        } ERR[2:2];
+    } STATUS @ 0x08;
+
+    reg {
+        field {
+            sw = r;
+            hw = na;
+            reset = 32'h40_13_08_08;
+            desc = "Read-only geometry: rows, columns, accumulator width, maximum rows.";
+        } VALUE[31:0];
+    } DIM @ 0x0C;
+
+    reg {
+        field { sw = rw; hw = r; reset = 16'h0000; } ADDR[15:0];
+    } WADDR @ 0x10;
+
+    reg {
+        field { sw = rw; hw = r; reset = 16'h0000; } ADDR[15:0];
+    } AADDR @ 0x14;
+
+    reg {
+        field { sw = rw; hw = r; reset = 16'h0000; } ADDR[15:0];
+    } CADDR @ 0x18;
+
+    reg {
+        field { sw = rw; hw = r; reset = 16'h0000; } ROWS[15:0];
+    } COUNT @ 0x1C;
+
+    regfile PERF {
+        reg {
+            field {
+                sw = r; hw = rw; counter; hwclr; incrsaturate = true;
+                reset = 32'h0;
+            } COUNT[31:0];
+        } CYCLE_COUNT @ 0x00;
+
+        reg {
+            field {
+                sw = r; hw = rw; counter; hwclr; incrsaturate = true;
+                reset = 32'h0;
+            } COUNT[31:0];
+        } ACTIVE_CYCLES @ 0x04;
+
+        reg {
+            field {
+                sw = r; hw = rw; counter; hwclr; incrsaturate = true;
+                reset = 32'h0;
+            } COUNT[31:0];
+        } STALL_CYCLES @ 0x08;
+
+        reg {
+            field {
+                sw = r; hw = rw; counter; incrsaturate = true;
+                reset = 32'h0;
+            } COUNT[31:0];
+        } JOB_COUNT @ 0x0C;
+
+        reg {
+            field {
+                sw = r; hw = rw; counter; hwclr; incrsaturate = true;
+                incrwidth = 2;
+                reset = 32'h0;
+            } COUNT[31:0];
+        } SRAM_READS @ 0x10;
+
+        reg {
+            field {
+                sw = r; hw = rw; counter; hwclr; incrsaturate = true;
+                incrwidth = 2;
+                reset = 32'h0;
+            } COUNT[31:0];
+        } SRAM_WRITES @ 0x14;
+    } PERF @ 0x20;
+};

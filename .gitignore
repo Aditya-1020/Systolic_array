@@ -26,3 +26,4 @@ notes/
 .pytest_cache/
 tb/*.xml
 todo.md
+old/

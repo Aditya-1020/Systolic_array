@@ -1,148 +1,187 @@
 .DEFAULT_GOAL := help
 
 ROOT := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
-TB_MAKE := $(MAKE) --no-print-directory -C $(ROOT)/tb
+SIM_DIR := $(ROOT)/sim
+TB_DIR := $(SIM_DIR)/tb
+HELPERS_DIR := $(SIM_DIR)/helpers
+BUILD_DIR ?= $(ROOT)/build
 
-ORFS_FLOW ?= $(HOME)/eda/orfs-nix/OpenROAD-flow-scripts/flow
-
-DESIGN_CONFIG ?= $(ROOT)/config/orfs_config/sys_top/sys_top.mk
+ORFS_FLOW ?= $(HOME)/eda/orfs-nix/OpenROAD-flow-Scripts/flow
+DESIGN_CONFIG ?= $(ROOT)/config/orfs_config/sys_top/orfs.mk
 PLATFORM ?= sky130hd
-
 FLOW_VARIANT ?= base
-WORK_HOME ?= $(ROOT)/build/orfs
+WORK_HOME ?= $(BUILD_DIR)/orfs
+ORFS_MAKE = $(MAKE) --no-print-directory -C "$(ORFS_FLOW)" DESIGN_CONFIG="$(abspath $(DESIGN_CONFIG))" FLOW_VARIANT="$(FLOW_VARIANT)" WORK_HOME="$(abspath $(WORK_HOME))"
 
-# AutoTuner configuration. Design-specific files live together under
-# config/orfs_config/<design>/.
+ORFS_DESIGN_NICKNAME ?= $(shell sed -nE 's/^[[:space:]]*(export[[:space:]]+)?DESIGN_NICKNAME[[:space:]]*[:+?]?=[[:space:]]*([^[:space:]#]+).*/\2/p' "$(DESIGN_CONFIG)" | head -n 1)
+ifeq ($(strip $(ORFS_DESIGN_NICKNAME)),)
+$(error Could not determine DESIGN_NICKNAME from $(DESIGN_CONFIG))
+endif
+ORFS_RESULTS_DIR := $(abspath $(WORK_HOME))/results/$(PLATFORM)/$(ORFS_DESIGN_NICKNAME)/$(FLOW_VARIANT)
+
+RTL_FILELIST ?= $(ROOT)/files.f
+read_filelist = $(shell sed -e 's/[[:space:]]*#.*//' -e '/^[[:space:]]*$$/d' "$(1)")
+resolve_source = $(if $(filter /%,$(1)),$(1),$(ROOT)/$(1))
+RTL_ENTRIES := $(call read_filelist,$(RTL_FILELIST))
+RTL_SOURCES := $(foreach src,$(RTL_ENTRIES),$(call resolve_source,$(src)))
+SIM_RTL_SOURCES := $(filter-out $(ROOT)/rtl/macro_blackboxes.sv,$(RTL_SOURCES))
+
+SIM ?= verilator
+TOPLEVEL_LANG ?= verilog
+TOPLEVEL ?= sys_top
+MODULE ?= test_$(TOPLEVEL)
+JOBS ?= $(shell nproc 2>/dev/null || echo 4)
+TRACE ?= 0
+
+COCOTB_CONFIG := $(shell command -v cocotb-config 2>/dev/null)
+VERILATOR := $(shell command -v verilator 2>/dev/null)
+
+ifdef NETLIST
+TOPLEVEL := sys_top
+MODULE := test_sys_top
+GL_TAG ?= gate
+VERILOG_SOURCES := $(SIM_DIR)/cells_clkgate_sim.v $(NETLIST) $(CELL_LIBS) $(SIM_DIR)/fakeram_sim.v
+SIM_BUILD := $(BUILD_DIR)/sim/gl_$(GL_TAG)
+COCOTB_RESULTS_FILE := $(BUILD_DIR)/sim/results_gl_$(GL_TAG).xml
+COMPILE_ARGS += --timing -Wno-fatal -DFUNCTIONAL
+else
+VERILOG_SOURCES := $(SIM_RTL_SOURCES) $(SIM_DIR)/openroad_clkgate.sv $(SIM_DIR)/sram_sp_64x64.sv
+SIM_BUILD := $(BUILD_DIR)/sim/$(TOPLEVEL)
+COCOTB_RESULTS_FILE := $(BUILD_DIR)/sim/results_$(TOPLEVEL).xml
+COMPILE_ARGS += --timing -Wno-fatal
+endif
+
+COCOTB_TOPLEVEL := $(TOPLEVEL)
+COCOTB_TEST_MODULES := $(MODULE)
+export PYTHONPATH := $(TB_DIR):$(SIM_DIR)$(if $(PYTHONPATH),:$(PYTHONPATH))
+COMPILE_ARGS += -j $(JOBS)
+
+ifeq ($(TRACE),1)
+EXTRA_ARGS += --trace
+endif
+
+METRICS_RUN_DIR ?= $(firstword $(wildcard $(abspath $(WORK_HOME))/results/$(PLATFORM)/*/$(FLOW_VARIANT)))
+METRICS_DESIGN ?= $(notdir $(patsubst %/,%,$(dir $(METRICS_RUN_DIR))))
+METRICS_OUTPUT_DIR ?= $(abspath $(WORK_HOME))/reports/$(PLATFORM)/$(METRICS_DESIGN)/$(FLOW_VARIANT)/metrics
+METRICS_LIBS ?= $(ORFS_FLOW)/platforms/sky130hd/lib/sky130_fd_sc_hd__tt_025C_1v80.lib
+METRICS_LIB_ARGS = $(foreach lib,$(METRICS_LIBS),--lib "$(lib)")
+
 AUTOTUNER_DIR ?= $(abspath $(ORFS_FLOW)/../tools/AutoTuner)
 AUTOTUNER_PYTHON ?= $(AUTOTUNER_DIR)/autotuner_env/bin/python
 AUTOTUNER_DESIGN ?= pe
 AUTOTUNER_PLATFORM ?= sky130hd
-AUTOTUNER_CONFIG ?= $(ROOT)/config/orfs_config/$(AUTOTUNER_DESIGN)/autotuner_$(AUTOTUNER_DESIGN).json
-AUTOTUNER_VARIABLES ?= $(ROOT)/config/orfs_config/$(AUTOTUNER_DESIGN)/autotuner_variables.yaml
-AUTOTUNER_DESIGN_CONFIG ?= $(ROOT)/config/orfs_config/$(AUTOTUNER_DESIGN)/$(AUTOTUNER_DESIGN).mk
-AUTOTUNER_WORK_HOME ?= $(ROOT)/build/autotuner/$(AUTOTUNER_DESIGN)
+AUTOTUNER_CONFIG ?= $(ROOT)/config/orfs_config/$(AUTOTUNER_DESIGN)/autotuner.json
+AUTOTUNER_VARIABLES ?= $(ROOT)/config/orfs_config/$(AUTOTUNER_DESIGN)/autotuner.yaml
+AUTOTUNER_DESIGN_CONFIG ?= $(ROOT)/config/orfs_config/$(AUTOTUNER_DESIGN)/orfs.mk
+AUTOTUNER_WORK_HOME ?= $(BUILD_DIR)/autotuner/$(AUTOTUNER_DESIGN)
 AUTOTUNER_EXPERIMENT ?= $(AUTOTUNER_DESIGN)_experiment
 AUTOTUNER_JOBS ?= 1
 AUTOTUNER_THREADS ?= 4
 AUTOTUNER_STOP_STAGE ?= place
 AUTOTUNER_EXTRA_ARGS ?=
 
-ORFS_MAKE = $(MAKE) --no-print-directory -C "$(ORFS_FLOW)" DESIGN_CONFIG="$(abspath $(DESIGN_CONFIG))" FLOW_VARIANT="$(FLOW_VARIANT)" WORK_HOME="$(abspath $(WORK_HOME))"
+TEST_TOPS := apb_cdc buf_sram res_sram host_mem_bridge ctrl_fsm pe systolic_array sys_top
 
-METRICS_DESIGN ?= $(basename $(notdir $(DESIGN_CONFIG)))
-METRICS_RUN_DIR ?= $(abspath $(WORK_HOME))/results/$(PLATFORM)/$(METRICS_DESIGN)/$(FLOW_VARIANT)
-METRICS_OUTPUT_DIR ?= $(abspath $(WORK_HOME))/reports/$(PLATFORM)/$(METRICS_DESIGN)/$(FLOW_VARIANT)/metrics
-METRICS_LIBS ?= $(ORFS_FLOW)/platforms/sky130hd/lib/sky130_fd_sc_hd__tt_025C_1v80.lib
-METRICS_LIB_ARGS = $(foreach lib,$(METRICS_LIBS),--lib "$(lib)")
+.PHONY: help check-sim-tools check-lint-tools check-rtl-sources check-sources check-orfs
+.PHONY: test test-all lint lint-all clean clean-orfs
+.PHONY: synth floorplan place cts grt route finish all gui
+.PHONY: gui-synth gui-floorplan gui-place gui-cts gui-grt gui-route gui-final
+.PHONY: metrics-gather check-autotuner autotuner-run autotuner-sweep autotuner-tune
 
+help:
+	@printf '%s\n' \
+		'make test [TOPLEVEL=sys_top] [MODULE=test_sys_top]' \
+		'make test-all' \
+		'make test-pe | test-systolic_array | test-sys_top' \
+		'make lint [TOPLEVEL=sys_top]' \
+		'make clean' \
+		'make synth|floorplan|place|cts|grt|route|finish|all' \
+		'make gui GUI_STAGE=<orfs_stage>' \
+		'make gui-synth|gui-floorplan|gui-place|gui-cts|gui-grt|gui-route|gui-final' \
+		'make metrics-gather' \
+		'make autotuner-sweep|autotuner-tune AUTOTUNER_DESIGN=pe'
 
+check-rtl-sources:
+	@test -f "$(RTL_FILELIST)" || { echo "RTL filelist not found: $(RTL_FILELIST)"; exit 1; }
+	@test -n "$(strip $(RTL_SOURCES))" || { echo "RTL filelist is empty: $(RTL_FILELIST)"; exit 1; }
+	@for src in $(RTL_SOURCES); do \
+		test -f "$$src" || { echo "RTL source file not found: $$src"; exit 1; }; \
+	done
 
-.PHONY: check-orfs
-check-orfs:
-	@test -f "$(ORFS_FLOW)/Makefile" || { echo "ERROR: ORFS Makefile not found: $(ORFS_FLOW)/Makefile"; exit 1; }
-	@test -f "$(DESIGN_CONFIG)" || { echo "ERROR: Design config not found: $(DESIGN_CONFIG)"; exit 1; }
+check-sources: check-rtl-sources
+	@for src in $(SIM_DIR)/openroad_clkgate.sv $(SIM_DIR)/sram_sp_64x64.sv; do \
+		test -f "$$src" || { echo "Simulation source file not found: $$src"; exit 1; }; \
+	done
 
-.PHONY: synth floorplan place cts grt route finish all
+check-sim-tools: check-sources
+	@test -n "$(COCOTB_CONFIG)" || { echo 'cocotb-config not found; activate the project venv and install cocotb'; exit 1; }
+	@test -n "$(VERILATOR)" || { echo 'verilator not found in PATH'; exit 1; }
+
+check-lint-tools: check-sources
+	@test -n "$(VERILATOR)" || { echo 'verilator not found in PATH'; exit 1; }
+
+ifneq ($(strip $(COCOTB_CONFIG)),)
+COCOTB_MAKEFILES := $(shell "$(COCOTB_CONFIG)" --makefiles)
+include $(COCOTB_MAKEFILES)/Makefile.sim
+else
+.PHONY: sim
+sim: check-sim-tools
+endif
+
+TEST_TOPS := apb_cdc buf_sram ctrl_fsm host_mem_bridge pe res_sram systolic_array sys_top
+
+test: check-sim-tools sim
+
+test-all: check-sim-tools
+	TEST_TOPS="$(TEST_TOPS)" ./scripts/run_all_tests.sh
+
+test-%: check-sim-tools
+	$(MAKE) --no-print-directory test TOPLEVEL=$* MODULE=test_$*
+
+make-%: test-%
+
+lint: check-lint-tools
+	verilator --lint-only --timing -Wno-fatal --top-module $(TOPLEVEL) $(VERILOG_SOURCES)
+
+lint-all: check-lint-tools
+	@set -eu; for top in $(TEST_TOPS); do \
+		echo "== $$top =="; \
+		verilator --lint-only --timing -Wno-fatal --top-module $$top $(SIM_RTL_SOURCES) $(SIM_DIR)/openroad_clkgate.sv $(SIM_DIR)/sram_sp_64x64.sv; \
+	done
+
+check-orfs: check-rtl-sources
+	@test -f "$(ORFS_FLOW)/Makefile" || { echo "ORFS Makefile not found: $(ORFS_FLOW)/Makefile"; exit 1; }
+	@test -f "$(DESIGN_CONFIG)" || { echo "Design config not found: $(DESIGN_CONFIG)"; exit 1; }
 
 synth floorplan place cts grt route finish all: check-orfs
+	@mkdir -p "$(ORFS_RESULTS_DIR)"
 	$(ORFS_MAKE) $@
 
-
-.PHONY: gui
 gui: check-orfs
-	@test -n "$(GUI_STAGE)" || { echo "Usage: make gui GUI_STAGE=<orfs_stage>"; echo "Example: make gui GUI_STAGE=3_1_place_gp_skip_io"; exit 2; }
+	@test -n "$(GUI_STAGE)" || { echo 'Set GUI_STAGE to an ORFS stage, e.g. GUI_STAGE=3_1_place_gp_skip_io'; exit 2; }
 	$(ORFS_MAKE) gui_$(GUI_STAGE)
-
-.PHONY: gui-synth gui-floorplan gui-place gui-cts gui-grt gui-route gui-final
 
 gui-synth gui-floorplan gui-place gui-cts gui-grt gui-route gui-final: check-orfs
 	$(ORFS_MAKE) gui_$(patsubst gui-%,%,$@)
 
-
-.PHONY: test test-all test-async-fifo test-pe test-round test-relu test-postproc test-systolic \
-        test-sram-wrap-64 test-sram-wrap-256 test-mem-arb test-mem-cdc test-res-wr test-top lint
-
-test test-all:
-	$(TB_MAKE) test-all
-
-test-async-fifo:
-	$(TB_MAKE) TOPLEVEL=async_fifo_tb_top MODULE=test_async_fifo sim
-
-test-pe:
-	$(TB_MAKE) TOPLEVEL=pe MODULE=test_pe sim
-
-test-round:
-	$(TB_MAKE) TOPLEVEL=round MODULE=test_round sim
-
-test-relu:
-	$(TB_MAKE) TOPLEVEL=relu MODULE=test_relu sim
-
-test-postproc:
-	$(TB_MAKE) TOPLEVEL=postproc MODULE=test_postproc sim
-
-test-systolic:
-	$(TB_MAKE) test-systolic
-
-test-sram-wrap-64:
-	$(TB_MAKE) TOPLEVEL=sram_wrap MODULE=test_sram_wrap SRAM_DEPTH=64 SRAM_ADDR_W=6 sim
-
-test-sram-wrap-256:
-	$(TB_MAKE) TOPLEVEL=sram_wrap MODULE=test_sram_wrap SRAM_DEPTH=256 SRAM_ADDR_W=8 sim
-
-test-mem-arb:
-	$(TB_MAKE) TOPLEVEL=mem_arb_tb_top MODULE=test_mem_arb sim
-
-test-mem-cdc:
-	$(TB_MAKE) test-mem-cdc
-
-test-res-wr:
-	$(TB_MAKE) test-res-wr
-
-test-top:
-	$(TB_MAKE) test-top
-
-lint:
-	$(TB_MAKE) lint
-
-.PHONY: clean clean-tb clean-orfs
-
-# remove simulation outs
-clean: clean-tb
-
-clean-tb:
-	@find "$(ROOT)" -type d -name '__pycache__' -prune -exec rm -rf {} +
-	@rm -rf "$(ROOT)"/tb/sim_build_*
-	@rm -f "$(ROOT)"/tb/results*.xml
-	@rm -f "$(ROOT)"/tb/*.vcd "$(ROOT)"/tb/*.fst
-
-# remove orfs generated results
-clean-orfs: check-orfs
-	$(ORFS_MAKE) clean_all
-
-# metrics extractions
-.PHONY: metrics-gather
-
 metrics-gather: check-orfs
-	@test -d "$(METRICS_RUN_DIR)" || { echo "ERROR: ORFS run directory not found: $(METRICS_RUN_DIR)"; exit 1; }
-	@python "$(ROOT)/scripts/extract_metrics.py" \
-		--run-dir "$(METRICS_RUN_DIR)" \
-		$(METRICS_LIB_ARGS) \
-		--output "$(METRICS_OUTPUT_DIR)"
-
-
-# AutoTuner
-.PHONY: check-autotuner autotuner-run autotuner-sweep autotuner-tune
+	@test -n "$(METRICS_RUN_DIR)" -a -d "$(METRICS_RUN_DIR)" || { \
+		echo "No ORFS run directory found under $(abspath $(WORK_HOME))/results/$(PLATFORM)"; \
+		echo 'Set METRICS_RUN_DIR explicitly when the run is stored elsewhere'; exit 1; }
+	@echo "Metrics source: $(METRICS_RUN_DIR)"
+	@echo "Metrics design: $(METRICS_DESIGN)"
+	@python "$(ROOT)/scripts/extract_metrics.py" --run-dir "$(METRICS_RUN_DIR)" $(METRICS_LIB_ARGS) --output "$(METRICS_OUTPUT_DIR)"
 
 check-autotuner:
-	@test -f "$(ORFS_FLOW)/Makefile" || { echo "ERROR: ORFS Makefile not found: $(ORFS_FLOW)/Makefile"; exit 1; }
-	@test -x "$(AUTOTUNER_PYTHON)" || { echo "ERROR: AutoTuner Python not found: $(AUTOTUNER_PYTHON)"; exit 1; }
-	@test -f "$(AUTOTUNER_CONFIG)" || { echo "ERROR: AutoTuner JSON not found: $(AUTOTUNER_CONFIG)"; exit 1; }
-	@test -f "$(AUTOTUNER_VARIABLES)" || { echo "ERROR: AutoTuner YAML not found: $(AUTOTUNER_VARIABLES)"; exit 1; }
-	@test -f "$(AUTOTUNER_DESIGN_CONFIG)" || { echo "ERROR: ORFS design config not found: $(AUTOTUNER_DESIGN_CONFIG)"; exit 1; }
-	@"$(AUTOTUNER_PYTHON)" -c "import autotuner.distributed"
+	@test -f "$(ORFS_FLOW)/Makefile" || { echo "ORFS Makefile not found: $(ORFS_FLOW)/Makefile"; exit 1; }
+	@test -x "$(AUTOTUNER_PYTHON)" || { echo "AutoTuner Python not found: $(AUTOTUNER_PYTHON)"; exit 1; }
+	@test -f "$(AUTOTUNER_CONFIG)" || { echo "AutoTuner JSON not found: $(AUTOTUNER_CONFIG)"; exit 1; }
+	@test -f "$(AUTOTUNER_VARIABLES)" || { echo "AutoTuner YAML not found: $(AUTOTUNER_VARIABLES)"; exit 1; }
+	@test -f "$(AUTOTUNER_DESIGN_CONFIG)" || { echo "ORFS design config not found: $(AUTOTUNER_DESIGN_CONFIG)"; exit 1; }
+	@"$(AUTOTUNER_PYTHON)" -c 'import autotuner.distributed'
 
 autotuner-run: check-autotuner
-	@test -n "$(AUTOTUNER_MODE)" || { echo "ERROR: use autotuner-sweep or autotuner-tune"; exit 2; }
+	@test -n "$(AUTOTUNER_MODE)" || { echo 'Use autotuner-sweep or autotuner-tune'; exit 2; }
 	cd "$(AUTOTUNER_DIR)" && "$(AUTOTUNER_PYTHON)" -m autotuner.distributed \
 		--design "$(AUTOTUNER_DESIGN)" \
 		--platform "$(AUTOTUNER_PLATFORM)" \
@@ -162,33 +201,9 @@ autotuner-sweep: autotuner-run
 autotuner-tune: AUTOTUNER_MODE := tune
 autotuner-tune: autotuner-run
 
-.PHONY: help
-help:
-	@printf '%s\n' \
-		'Physical design:' \
-		'  make synth|floorplan|place|cts|grt|route|finish|all' \
-		'  make gui GUI_STAGE=<orfs_stage>' \
-		'  make gui GUI_STAGE=3_1_place_gp_skip_io' \
-		'  make gui-grt-failed' \
-		'  make gui-synth|gui-floorplan|gui-place|gui-cts|gui-grt|gui-route|gui-final' \
-		'' \
-		'Configuration:' \
-		'  DESIGN_CONFIG=config/orfs_config/sys_top/sys_top.mk' \
-		'  FLOW_VARIANT=base' \
-		'  WORK_HOME=build/orfs' \
-		'' \
-		'Verification:' \
-		'  make test-all' \
-		'  make test-pe|test-systolic|test-postproc|test-top' \
-		'  make test-async-fifo|test-mem-arb|test-mem-cdc|test-res-wr' \
-		'  make test-sram-wrap-64|test-sram-wrap-256' \
-		'  make lint' \
-		'' \
-		'Cleanup:' \
-		'  make clean       (simulation products)' \
-		'  make clean-orfs  (ORFS generated products)' \
-		'' \
-		'AutoTuner:' \
-		'  make autotuner-sweep' \
-		'  make autotuner-tune AUTOTUNER_EXTRA_ARGS="--algorithm random --samples 20"' \
-		'  AUTOTUNER_DESIGN=pe AUTOTUNER_STOP_STAGE=place'
+clean::
+	rm -rf "$(BUILD_DIR)/sim"
+	find "$(SIM_DIR)" -type d -name __pycache__ -prune -exec rm -rf {} +
+
+clean-orfs: check-orfs
+	$(ORFS_MAKE) clean_all
