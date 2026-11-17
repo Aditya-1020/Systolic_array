@@ -133,7 +133,7 @@ TEST_TOPS := apb_cdc buf_sram ctrl_fsm host_mem_bridge pe res_sram systolic_arra
 test: check-sim-tools sim
 
 test-all: check-sim-tools
-	TEST_TOPS="$(TEST_TOPS)" ./scripts/run_all_tests.sh
+	JOBS=$(JOBS) TEST_TOPS="$(TEST_TOPS)" ./scripts/run_all_tests.sh
 
 test-%: check-sim-tools
 	$(MAKE) --no-print-directory test TOPLEVEL=$* MODULE=test_$*
