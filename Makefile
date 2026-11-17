@@ -202,9 +202,8 @@ autotuner-tune: AUTOTUNER_MODE := tune
 autotuner-tune: autotuner-run
 
 clean::
-	rm -rf "$(BUILD_DIR)/sim"
-# find "$(SIM_DIR)" -type d -name __pycache__ -prune -exec rm -rf {} +
-	find "$(SIM_DIR)" -type d -name __pycache__ -prune -print0 | xargs -0 -r -P 4 rm -rf
+	@rm -rf "$(BUILD_DIR)/sim" "$(BUILD_DIR)/test-logs"
+	@find "$(SIM_DIR)" -type d -name __pycache__ -prune -print0 | xargs -0 -r -P 4 rm -rf
 
 clean-orfs: check-orfs
 	$(ORFS_MAKE) clean_all
