@@ -2,7 +2,7 @@ library(sram_sp_64x64) {
     technology (cmos);
     delay_model : table_lookup;
     revision : 1.0;
-    date : "2026-11-04 17:06:40Z";
+    date : "2026-11-25 10:41:22Z";
     comment : "SRAM";
     time_unit : "1ns";
     voltage_unit : "1V";
@@ -10,7 +10,7 @@ library(sram_sp_64x64) {
     leakage_power_unit : "1uW";
     nom_process : 1;
     nom_temperature : 25.000;
-    nom_voltage : 1.1;
+    nom_voltage : 0.7;
     capacitive_load_unit (1,pf);
 
     pulling_resistance_unit : "1kohm";
@@ -18,7 +18,7 @@ library(sram_sp_64x64) {
     operating_conditions(tt_1.0_25.0) {
         process : 1;
         temperature : 25.000;
-        voltage : 1.1;
+        voltage : 0.7;
         tree_type : balanced_tree;
     }
 
@@ -88,7 +88,7 @@ library(sram_sp_64x64) {
         downto : true ;
     }
 cell(sram_sp_64x64) {
-    area : 5728.310;
+    area : 171.993;
     interface_timing : true;
     memory() {
         type : ram;
@@ -99,15 +99,15 @@ cell(sram_sp_64x64) {
         direction : input;
         capacitance : 0.025;
         clock : true;
-        min_period           : 0.193 ;
+        min_period           : 0.157 ;
         internal_power(){
             rise_power(sram_sp_64x64_energy_template_clkslew) {
                 index_1 ("0.009, 0.227");
-                values ("3.326, 3.326")
+                values ("1.345, 1.345")
             }
             fall_power(sram_sp_64x64_energy_template_clkslew) {
                 index_1 ("0.009, 0.227");
-                values ("3.326, 3.326")
+                values ("1.345, 1.345")
             }
         }
     }
@@ -127,16 +127,16 @@ cell(sram_sp_64x64) {
                 index_1 ("0.009, 0.227");
                 index_2 ("0.005, 0.500");
                 values ( \
-                  "0.237, 0.237", \
-                  "0.237, 0.237" \
+                  "0.218, 0.218", \
+                  "0.218, 0.218" \
                 )
             }
             cell_fall(sram_sp_64x64_mem_out_delay_template) {
                 index_1 ("0.009, 0.227");
                 index_2 ("0.005, 0.500");
                 values ( \
-                  "0.237, 0.237", \
-                  "0.237, 0.237" \
+                  "0.218, 0.218", \
+                  "0.218, 0.218" \
                 )
             }
             rise_transition(sram_sp_64x64_mem_out_slew_template) {
@@ -195,11 +195,11 @@ cell(sram_sp_64x64) {
         internal_power(){
             rise_power(sram_sp_64x64_energy_template_sigslew) {
                 index_1 ("0.009, 0.227");
-                values ("0.033, 0.033")
+                values ("0.013, 0.013")
             }
             fall_power(sram_sp_64x64_energy_template_sigslew) {
                 index_1 ("0.009, 0.227");
-                values ("0.033, 0.033")
+                values ("0.013, 0.013")
             }
         }
     }
@@ -249,11 +249,11 @@ cell(sram_sp_64x64) {
         internal_power(){
             rise_power(sram_sp_64x64_energy_template_sigslew) {
                 index_1 ("0.009, 0.227");
-                values ("0.033, 0.033")
+                values ("0.013, 0.013")
             }
             fall_power(sram_sp_64x64_energy_template_sigslew) {
                 index_1 ("0.009, 0.227");
-                values ("0.033, 0.033")
+                values ("0.013, 0.013")
             }
         }
     }
@@ -304,11 +304,11 @@ cell(sram_sp_64x64) {
         internal_power(){
             rise_power(sram_sp_64x64_energy_template_sigslew) {
                 index_1 ("0.009, 0.227");
-                values ("0.033, 0.033")
+                values ("0.013, 0.013")
             }
             fall_power(sram_sp_64x64_energy_template_sigslew) {
                 index_1 ("0.009, 0.227");
-                values ("0.033, 0.033")
+                values ("0.013, 0.013")
             }
         }
     }
@@ -364,31 +364,27 @@ cell(sram_sp_64x64) {
             when : "(! (we_in) )";
             rise_power(sram_sp_64x64_energy_template_sigslew) {
                 index_1 ("0.009, 0.227");
-                values ("0.033, 0.033")
+                values ("0.013, 0.013")
             }
             fall_power(sram_sp_64x64_energy_template_sigslew) {
                 index_1 ("0.009, 0.227");
-                values ("0.033, 0.033")
+                values ("0.013, 0.013")
             }
         }
         internal_power(){
             when : "(we_in)";
             rise_power(sram_sp_64x64_energy_template_sigslew) {
                 index_1 ("0.009, 0.227");
-                values ("0.033, 0.033")
+                values ("0.013, 0.013")
             }
             fall_power(sram_sp_64x64_energy_template_sigslew) {
                 index_1 ("0.009, 0.227");
-                values ("0.033, 0.033")
+                values ("0.013, 0.013")
             }
         }
     }
     bus(w_mask_in)   {
         bus_type : sram_sp_64x64_DATA;
-        memory_write() {
-            address : addr_in;
-            clocked_on : "clk";
-        }
         direction : input;
         capacitance : 0.005;
         timing() {
@@ -435,26 +431,26 @@ cell(sram_sp_64x64) {
             when : "(! (we_in) )";
             rise_power(sram_sp_64x64_energy_template_sigslew) {
                 index_1 ("0.009, 0.227");
-                values ("0.033, 0.033")
+                values ("0.013, 0.013")
             }
             fall_power(sram_sp_64x64_energy_template_sigslew) {
                 index_1 ("0.009, 0.227");
-                values ("0.033, 0.033")
+                values ("0.013, 0.013")
             }
         }
         internal_power(){
             when : "(we_in)";
             rise_power(sram_sp_64x64_energy_template_sigslew) {
                 index_1 ("0.009, 0.227");
-                values ("0.033, 0.033")
+                values ("0.013, 0.013")
             }
             fall_power(sram_sp_64x64_energy_template_sigslew) {
                 index_1 ("0.009, 0.227");
-                values ("0.033, 0.033")
+                values ("0.013, 0.013")
             }
         }
     }
-    cell_leakage_power : 280.070;
+    cell_leakage_power : 128.900;
 }
 
 }

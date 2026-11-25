@@ -11,11 +11,11 @@
 );
 endmodule
 
-// (* blackbox *) module OPENROAD_CLKGATE (
-//     input logic CK,
-//     input logic E,
-//     output logic GCK
-// );
-// endmodule
+(* blackbox *) module OPENROAD_CLKGATE (
+    input logic CK,
+    input logic E,
+    output logic GCK
+);
+endmodule
 
 `default_nettype wire

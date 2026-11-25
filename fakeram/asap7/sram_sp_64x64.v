@@ -1,4 +1,4 @@
-module sram_sp_64x256
+module sram_sp_64x64
 (
    rd_out,
    addr_in,
@@ -9,8 +9,8 @@ module sram_sp_64x256
    ce_in
 );
    parameter BITS = 64;
-   parameter WORD_DEPTH = 256;
-   parameter ADDR_WIDTH = 8;
+   parameter WORD_DEPTH = 64;
+   parameter ADDR_WIDTH = 6;
    parameter corrupt_mem_on_X_p = 1;
 
    output reg [BITS-1:0]    rd_out;
@@ -37,7 +37,7 @@ module sram_sp_64x256
             // WEN or ADDR is unknown, so corrupt entire array (using unsynthesizeable for loop)
             for (j = 0; j < WORD_DEPTH; j = j + 1)
                mem[j] <= 'x;
-            $display("warning: ce_in=1, we_in is %b, addr_in = %x in fakeram_d64_w8", we_in, addr_in);
+            $display("warning: ce_in=1, we_in is %b, addr_in = %x in sram_sp_64x64", we_in, addr_in);
          end
          else if (we_in)
          begin
@@ -60,15 +60,14 @@ module sram_sp_64x256
       (posedge clk *> rd_out) = (0, 0);
 
       // Timing checks
-      $width     (posedge clk,               0, 0, notifier);
-      $width     (negedge clk,               0, 0, notifier);
-      $period    (posedge clk,               0,    notifier);
-      $setuphold (posedge clk,        we_in, 0, 0, notifier);
-      $setuphold (posedge clk,        ce_in, 0, 0, notifier);
-      $setuphold (posedge clk,      addr_in, 0, 0, notifier);
-      $setuphold (posedge clk,        wd_in, 0, 0, notifier);
-      $setuphold (posedge clk,    w_mask_in, 0, 0, notifier);
-
+      $width     (posedge clk,            0, 0, notifier);
+      $width     (negedge clk,            0, 0, notifier);
+      $period    (posedge clk,            0,    notifier);
+      $setuphold (posedge clk, we_in,     0, 0, notifier);
+      $setuphold (posedge clk, ce_in,     0, 0, notifier);
+      $setuphold (posedge clk, addr_in,   0, 0, notifier);
+      $setuphold (posedge clk, wd_in,     0, 0, notifier);
+      $setuphold (posedge clk, w_mask_in, 0, 0, notifier);
    endspecify
 
 endmodule

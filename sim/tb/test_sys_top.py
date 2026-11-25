@@ -109,7 +109,7 @@ async def full_tiles_ownership_irq_and_reset_recovery(dut):
     apb = APBMaster(dut, dut.i_pclk)
     weights = [[1 if row == col else 0 for col in range(8)] for row in range(8)]
 
-``    for rows in (1, 8, 64):
+    for rows in (1, 8, 64):
         await run_job(apb, dut, rows, weights, True)
         await run_job(apb, dut, rows, weights, False)
 
