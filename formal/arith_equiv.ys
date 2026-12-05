@@ -1,0 +1,6 @@
+read_slang rtl/array_pkg.sv formal/arith_equiv.sv --top arith_equiv
+prep -top arith_equiv
+flatten
+opt_clean
+sat -verify -prove ok_mac 1
+sat -verify -prove ok_rq 1
