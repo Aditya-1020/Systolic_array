@@ -1,0 +1,16 @@
+`verilator_config
+// Generated / third-party views: not ours to fix.
+lint_off -file "*rtl/csr/*"
+lint_off -rule MULTIDRIVEN -file "*rtl/csr/*"
+lint_off -file "*fakeram/*"
+lint_off -rule SPECIFYIGN -file "*fakeram/*"
+// Cell model is named after the ORFS cell, not the file.
+lint_off -rule DECLFILENAME -file "*sim/openroad_clkgate.sv"
+// Array edges: weights leaving the top tile row, activations and bank selects
+// leaving the right column.
+lint_off -rule UNUSEDSIGNAL -file "*rtl/systolic_array.sv" -match "*a_out*"
+lint_off -rule UNUSEDSIGNAL -file "*rtl/systolic_array.sv" -match "*sel_out*"
+lint_off -rule UNUSEDSIGNAL -file "*rtl/systolic_array.sv" -match "*w_out*"
+// The package is shared with the testbench (sim/helpers/params.py), so not every
+// parameter is used by every RTL top.
+lint_off -rule UNUSEDPARAM -file "*rtl/array_pkg.sv"
