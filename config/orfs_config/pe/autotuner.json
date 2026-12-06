@@ -1,7 +1,0 @@
-{
-    "FP_DIE_H": {
-        "type": "int",
-        "minmax": [95, 135],
-        "step": 5
-    }
-}

@@ -17,9 +17,8 @@ psum_t r;
 assign r = mac(a, w, psum);
 assign ok_mac = p_ACC_W'(r.s + r.c) == p_ACC_W'(psum.s + psum.c + p_ACC_W'(a * w));
 
-// every column gets acc; the expected byte goes through three registers to meet the result
 logic [p_row_w-1:0] res;
-logic [2:0][p_DW-1:0] expect_q;
+logic [p_rq_lat-1:0][p_DW-1:0] expect_q;
 
 requant u_requant (
     .i_clk(clk),
@@ -30,10 +29,10 @@ requant u_requant (
 );
 
 always_ff @(posedge clk) begin
-    expect_q <= {expect_q[1:0], requant(acc, rq)};
+    expect_q <= {expect_q[p_rq_lat-2:0], requant(acc, rq)};
 end
 
-assign ok_rq = res == {p_N{expect_q[2]}};
+assign ok_rq = res[p_DW-1:0] == expect_q[p_rq_lat-1] && res[p_row_w-1 -: p_DW] == expect_q[p_rq_lat-1];
 
 endmodule
 `default_nettype wire

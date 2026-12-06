@@ -1,6 +1,0 @@
-FP_DIE_H:
-  description: Die height to derive DIE_AREA and CORE_AREA
-  stages:
-    - floorplan
-  tunable: 1
-  type: int
