@@ -1,0 +1,109 @@
+#!/usr/bin/env python3
+"""
+cocotb benches on Verilator.
+  sim/run.py                        every run in RUNS, three at a time, one summary line each
+  sim/run.py pe array_top           just these, output on the terminal
+  sim/run.py pe --waves             also dump build/sim/pe/dump.vcd
+  sim/run.py systolic_array -D ARRAY_TILE=8
+  sim/run.py --gl CELLS a.v b.v     test_array_top on gate-level netlists, CELLS = stdcell models dir
+"""
+import argparse
+import subprocess
+import sys
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+BUILD = ROOT / "build" / "sim"
+MODELS = [ROOT / "sim" / "openroad_clkgate.sv", ROOT / "fakeram" / "asap7" / "sram_sp_64x64.v"]
+RUNS = {
+    "pe": ("pe", {}),
+    "systolic_array": ("systolic_array", {}),
+    "array_top": ("array_top", {}),
+    "systolic_array_t1": ("systolic_array", {"ARRAY_TILE": 1}),
+    "systolic_array_t2": ("systolic_array", {"ARRAY_TILE": 2}),
+    "systolic_array_t16": ("systolic_array", {"ARRAY_TILE": 16}),
+}
+PARALLEL = 3
+
+
+def rtl_files():
+    lines = (line.split("#")[0].strip() for line in (ROOT / "rtl" / "files.f").read_text().splitlines())
+    return [ROOT / line for line in lines if line]
+
+
+def simulate(name, top, defines, sources, waves=False, build_jobs=4):
+    """Build and run one bench; True when every test passed."""
+    import cocotb_tools.runner as cr
+    sys.path[:0] = [str(ROOT / "sim" / "tb"), str(ROOT / "sim")]  # the runner hands sys.path to the bench
+    cr.MAX_PARALLEL_BUILD_JOBS = build_jobs
+    build = BUILD / name
+    (build / "results.xml").unlink(missing_ok=True)
+    runner = cr.get_runner("verilator")
+    runner.build(sources=sources, hdl_toplevel=top, defines=defines, build_dir=build, waves=waves,
+                 build_args=["--timing", "--assert", "-Wno-fatal"])
+    runner.test(test_module=f"test_{top}", hdl_toplevel=top, build_dir=build, waves=waves,
+                extra_env={k: str(v) for k, v in defines.items()})
+    tests, failed = cr.get_results(build / "results.xml")
+    return tests > 0 and failed == 0
+
+
+def summary(name):
+    """'TESTS=n PASS=p FAIL=f' from the run's results.xml."""
+    from cocotb_tools.runner import get_results
+    try:
+        tests, failed = get_results(BUILD / name / "results.xml")
+    except Exception:
+        return None
+    return f"TESTS={tests} PASS={tests - failed} FAIL={failed}"
+
+
+def run_all():
+    """Every run in a child process, PARALLEL at a time, output to build/sim/<run>.log."""
+    BUILD.mkdir(parents=True, exist_ok=True)
+    for name in RUNS:
+        (BUILD / name / "results.xml").unlink(missing_ok=True)
+
+    def child(name):
+        with open(BUILD / f"{name}.log", "w") as log:
+            subprocess.run([sys.executable, __file__, name], stdout=log, stderr=subprocess.STDOUT)
+
+    with ThreadPoolExecutor(PARALLEL) as pool:
+        list(pool.map(child, RUNS))
+    ok = True
+    for name in RUNS:
+        s = summary(name)
+        ok &= s is not None and s.endswith(" FAIL=0")
+        print(f"  {name:20} {s or 'BUILD/RUN ERROR'}")
+    print("RESULT: PASS" if ok else f"RESULT: FAIL (logs in {BUILD})")
+    return ok
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("runs", nargs="*", help=f"from: {' '.join(RUNS)}")
+    p.add_argument("--waves", action="store_true")
+    p.add_argument("-D", dest="defines", action="append", default=[], metavar="NAME=VALUE")
+    p.add_argument("--gl", nargs="+", metavar="PATH", help="stdcell models dir, then netlists")
+    a = p.parse_args()
+
+    if a.gl:
+        cells = sorted(f for f in Path(a.gl[0]).glob("*.v") if f.name != "dff.v")
+        sources = cells + [Path(n).resolve() for n in a.gl[1:]] + MODELS[1:]
+        return simulate("gl", "array_top", {"FUNCTIONAL": 1}, sources, a.waves, build_jobs=2)
+    if not a.runs:
+        return run_all()
+
+    extra = dict(d.split("=", 1) for d in a.defines)
+    ok = True
+    for name in a.runs:
+        if name not in RUNS:
+            p.error(f"unknown run {name}; runs: {' '.join(RUNS)}")
+        top, defines = RUNS[name]
+        build_name = name + "".join(f".{k}-{v}" for k, v in extra.items())
+        ok &= simulate(build_name, top, defines | extra, rtl_files() + MODELS, a.waves)
+    return ok
+
+
+if __name__ == "__main__":
+    sys.exit(0 if main() else 1)

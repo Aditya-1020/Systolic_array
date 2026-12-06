@@ -1,74 +1,97 @@
+"""Golden model, CSR map and buffer layout for array_top (geometry from array_pkg.sv)."""
 from __future__ import annotations
 
+import random
+from dataclasses import dataclass
 from typing import Sequence
 
 from helpers.generic import pack_lanes, unpack_lanes, wrap_signed
+from helpers.params import P
 
-N = 16
-DW = 8
-ACC_W = 20
-SRAM_DW = 64
-ADDR_W = 6
-W_BANKS = (0, 1)
-A_BANKS = (2, 3)
-R_BANKS = (4, 5, 6, 7, 8)
+N, DW, ACC_W = P["N"], P["DW"], P["ACC_W"]
+TOTAL_LAT = P["total_lat"]
+ROW_BYTES, BUF_ROWS, NBUFS = P["row_bytes"], P["buf_rows"], P["nbufs"]
+W_SLOTS, QUEUE = P["w_slots"], P["job_queue"]
+HOST_ADDR_W = P["host_addr_w"]
 
-CSR_CTRL = 0x00
-CSR_STATUS = 0x04
-CSR_DIM_M = 0x08
-CSR_DIM_K = 0x0C
-CSR_DIM_N = 0x10
-CSR_PTR_W = 0x14
-CSR_PTR_A = 0x18
-CSR_PTR_R = 0x1C
+# CSR map (csr/accelerator.rdl)
+CSR_CTRL, CSR_STATUS, CSR_JOB, CSR_RQ, CSR_EVENTS = 0x00, 0x04, 0x08, 0x0C, 0x10
+CTRL_IRQ_EN = 1 << 0
+STATUS_BUSY, STATUS_FULL = 1 << 0, 1 << 1
+EV_DONE, EV_ADDR_ERR, EV_OVERFLOW = 1 << 0, 1 << 1, 1 << 2
+RQ_RESET = 1                                  # mult = 1, shift = 0, zp = 0
 
-CTRL_START = 1 << 0
-CTRL_IRQ_EN = 1 << 2
-STATUS_BUSY = 1 << 0
-STATUS_DONE = 1 << 1
+INT8_CORNERS = (-128, -127, -65, -64, -1, 0, 1, 63, 64, 126, 127)
 
 
-def dma_byte_addr(bank: int, word: int) -> int:
-    return (bank << (3 + ADDR_W)) | (word << 3)
+def status_queued(status: int) -> int:
+    return (status >> 4) & 0x7
 
 
-def pack_i8_row(values: Sequence[int]) -> tuple[int, int]:
-    if len(values) != N:
-        raise ValueError(f"expected {N} int8 values")
-    return pack_lanes(values[:8], DW), pack_lanes(values[8:], DW)
+def status_jobs_done(status: int) -> int:
+    return (status >> 8) & 0xFF
 
 
-def unpack_acc_row(words: Sequence[int]) -> list[int]:
-    if len(words) != len(R_BANKS):
-        raise ValueError(f"expected {len(R_BANKS)} SRAM words")
-    packed = 0
-    for i, word in enumerate(words):
-        packed |= (int(word) & ((1 << SRAM_DW) - 1)) << (i * SRAM_DW)
-    return unpack_lanes(packed, N, ACC_W, signed=True)
+def buf_addr(buf: int, row: int) -> int:
+    """Host byte address of one buffer row."""
+    return (buf * BUF_ROWS + row) * ROW_BYTES
 
 
-def gemm_int8(
-    activations: Sequence[Sequence[int]],
-    weights: Sequence[Sequence[int]],
-    acc_width: int = ACC_W,
-) -> list[list[int]]:
-    if len(weights) != N or any(len(row) != N for row in weights):
-        raise ValueError(f"weights must be {N}x{N}")
-    if any(len(row) != N for row in activations):
-        raise ValueError(f"each activation row must contain {N} elements")
-    result: list[list[int]] = []
-    for arow in activations:
-        crow = []
-        for col in range(N):
-            total = sum(int(arow[k]) * int(weights[k][col]) for k in range(N))
-            crow.append(wrap_signed(total, acc_width))
-        result.append(crow)
-    return result
+def pack_row(values: Sequence[int]) -> int:
+    return pack_lanes(values, DW)
 
 
-def identity_weights() -> list[list[int]]:
-    return [[1 if row == col else 0 for col in range(N)] for row in range(N)]
+def unpack_row(word: int) -> list[int]:
+    return unpack_lanes(word, N, DW, signed=True)
 
 
-def make_activations(rows: int) -> list[list[int]]:
-    return [[((r * 3 + k * 5) % 31) - 15 for k in range(N)] for r in range(rows)]
+@dataclass(frozen=True)
+class Rq:
+    mult: int = 1
+    shift: int = 0
+    zp: int = 0
+
+    def word(self) -> int:
+        return self.mult | (self.shift << 16) | ((self.zp & 0xFF) << 24)
+
+    def apply(self, acc: int) -> int:
+        """INT8 requantisation, bit-exact with array_pkg::requant (Python >> is an arithmetic shift)."""
+        rnd = (1 << (self.shift - 1)) if self.shift else 0
+        return max(-128, min(127, ((acc * self.mult + rnd) >> self.shift) + self.zp))
+
+
+@dataclass(frozen=True)
+class Job:
+    rows: int                 # M
+    a_buf: int
+    r_buf: int
+    w_buf: int = 0
+    w_slot: int = 0
+    reuse_w: bool = False
+
+    def word(self) -> int:
+        return ((self.rows - 1) | (self.a_buf << 8) | (self.r_buf << 12) | (self.w_buf << 16)
+                | (self.w_slot << 20) | (int(self.reuse_w) << 24))
+
+
+def gemm(a: Sequence[Sequence[int]], w: Sequence[Sequence[int]], acc_w: int = ACC_W) -> list[list[int]]:
+    """C = A x W with the array's fixed-width signed wraparound."""
+    k_dim = len(w)
+    return [[wrap_signed(sum(row[k] * w[k][c] for k in range(k_dim)), acc_w) for c in range(len(w[0]))]
+            for row in a]
+
+
+def gemm_rq(a, w, rq: Rq) -> list[list[int]]:
+    return [[rq.apply(v) for v in row] for row in gemm(a, w)]
+
+
+def random_matrix(rng: random.Random, rows: int, cols: int = N, corner_frac: float = 0.25) -> list[list[int]]:
+    """Signed int8 values, biased towards the extremes that break Booth/sign-extension bugs."""
+    def val() -> int:
+        return rng.choice(INT8_CORNERS) if rng.random() < corner_frac else rng.randint(-128, 127)
+    return [[val() for _ in range(cols)] for _ in range(rows)]
+
+
+def random_rq(rng: random.Random) -> Rq:
+    """A scale of roughly 2^-7..2^-10: maps typical 16-term int8 dot products into int8, some saturating."""
+    return Rq(mult=rng.randint(1 << 14, 0xFFFF), shift=rng.randint(21, 25), zp=rng.randint(-32, 32))
