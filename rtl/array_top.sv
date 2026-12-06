@@ -2,9 +2,7 @@
 // jobs name w, a and result so double buffering configured in sw
 // array > host for buffers
 `default_nettype none
-module array_top
-    import array_pkg::*;
-(
+module array_top import array_pkg::*; (
     input logic i_clk,
     input logic i_rstn,
     input logic i_psel,
@@ -33,7 +31,7 @@ localparam int ACC_W = p_ACC_W;
 localparam int NB = p_nbufs;
 localparam int BW = p_buf_w;
 localparam int RW = p_row_addr_w;
-localparam int RQ_LAT = 3; // cyccles from row leaving array for requant
+localparam int RQ_LAT = p_rq_lat; // cycles from a row leaving the array to its requantised bytes
 
 logic rstn;
 

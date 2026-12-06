@@ -70,11 +70,12 @@ always_ff @(posedge i_clk) begin
     end
 end
 
-always_ff @(posedge i_clk) begin
-    if (i_wr_valid && o_wr_ready) begin
-        wr_req <= decode(i_wr_addr);
-        wr_data <= i_wr_data;
-    end
+logic clk_wr;
+OPENROAD_CLKGATE u_cg_wr (.CK(i_clk), .E(i_wr_valid && o_wr_ready), .GCK(clk_wr));
+
+always_ff @(posedge clk_wr) begin
+    wr_req <= decode(i_wr_addr);
+    wr_data <= i_wr_data;
 end
 
 // read channel: request -> buffer access -> response register
@@ -95,7 +96,6 @@ always_ff @(posedge i_clk) begin
         rd1_ok <= 1'b0;
         rd1_buf <= '0;
         o_rd_resp_valid <= 1'b0;
-        o_rd_resp_data <= '0;
     end else begin
         if (i_rd_valid && o_rd_ready) begin
             rd_v <= 1'b1;
@@ -106,9 +106,18 @@ always_ff @(posedge i_clk) begin
         rd1_ok <= rd_req.ok;
         rd1_buf <= rd_req.buf_id;
         o_rd_resp_valid <= rd1_v;
-        if (rd1_v) begin
-            o_rd_resp_data <= rd1_ok ? i_rd_data[rd1_buf] : '0;
-        end
+    end
+end
+
+// response data: loads once per read, and during reset
+logic clk_rd;
+OPENROAD_CLKGATE u_cg_rd (.CK(i_clk), .E(rd1_v || !i_rstn), .GCK(clk_rd));
+
+always_ff @(posedge clk_rd) begin
+    if (!i_rstn) begin
+        o_rd_resp_data <= '0;
+    end else begin
+        o_rd_resp_data <= rd1_ok ? i_rd_data[rd1_buf] : '0;
     end
 end
 

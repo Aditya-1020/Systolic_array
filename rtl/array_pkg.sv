@@ -30,6 +30,9 @@ localparam int p_q_count_w = $clog2(p_job_queue + 1);
 localparam int p_rq_mult_w = 16;
 localparam int p_rq_shift_w = 5;
 localparam int p_rq_w = p_ACC_W + p_rq_mult_w + 2;
+localparam int p_rq_lat = 5;
+localparam int p_rq_half = p_rq_mult_w / 2;
+localparam int p_rq_pw = p_ACC_W + p_rq_half + 1;
 
 localparam int p_apb_addr_w = 32;
 localparam int p_apb_data_w = 32;
@@ -100,10 +103,12 @@ function automatic psum_t mac(input logic signed [p_DW-1:0] a, input logic signe
     return l4;
 endfunction
 
-// sat8(((acc * mult + 2^(shift-1)) >>> shift) + zp)
 function automatic logic [p_DW-1:0] requant(input logic signed [p_ACC_W-1:0] acc, input rq_t rq);
+    logic signed [p_rq_pw-1:0] lo, hi;
     logic signed [p_rq_w-1:0] x;
-    x = p_rq_w'(acc) * $signed({1'b0, rq.mult});
+    lo = p_rq_pw'(acc) * $signed({1'b0, rq.mult[p_rq_half-1:0]});
+    hi = p_rq_pw'(acc) * $signed({1'b0, rq.mult[2*p_rq_half-1:p_rq_half]});
+    x = (p_rq_w'(hi) <<< p_rq_half) + p_rq_w'(lo);
     if (rq.shift != 0) begin
         x = x + (p_rq_w'(1) <<< (rq.shift - 1'b1));
     end

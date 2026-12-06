@@ -6,7 +6,7 @@
 // A job does not read a buffer an older job or a waiting host write still writes, and a new
 // weight set waits until every job using that bank has left the array.
 module array_scheduler import array_pkg::*; #(
-    parameter int RQ_LAT = 3
+    parameter int RQ_LAT = p_rq_lat
 )(
     input logic i_clk,
     input logic i_rstn,
@@ -84,10 +84,17 @@ assign o_q_count = p_q_count_w'(PW'(wp - rp));
 assign o_overflow = i_push && full;
 assign o_busy = (wp != rp) || (|wb_we);
 
-always_ff @(posedge i_clk) begin
-    if (i_push && !full) begin
-        q[AW'(wp)] <= i_job;
+for (genvar e = 0; e < D; e++) begin : g_q
+    logic clk_e;
+    job_t entry;
+
+    OPENROAD_CLKGATE u_cg (.CK(i_clk), .E(i_push && !full && AW'(wp) == AW'(e)), .GCK(clk_e));
+
+    always_ff @(posedge clk_e) begin
+        entry <= i_job;
     end
+
+    assign q[e] = entry;
 end
 
 always_comb begin
@@ -210,7 +217,7 @@ logic [AW-1:0] rt_i;
 logic rt_last;
 
 assign o_a_advance = a_valid_q || (|vline);
-assign o_res_capture = o_a_advance && vline[LAT-1];
+assign o_res_capture = vline[LAT-1];
 assign rt_i = AW'(rp);
 assign rt_last = o_res_capture && rt_row == q[rt_i].rows_m1;
 assign o_rq = q[rt_i].rq;
@@ -300,6 +307,17 @@ always_ff @(posedge i_clk) begin
         assert (PW'(ip - rp) <= PW'(lp - rp)) else $error("issue stage passed the load stage");
         assert (!(o_res_capture && rp == ip)) else $error("a result left the array with no job issued");
         assert (!(dec && bank_jobs[dec_bank] == '0)) else $error("weight bank count underflow");
+    end
+end
+
+logic [1:0] w_loaded_q;
+always_ff @(posedge i_clk) begin
+    w_loaded_q <= {o_w_load && o_w_sel, o_w_load && !o_w_sel};
+end
+always_ff @(posedge i_clk) begin
+    if (i_rstn && a_valid_q) begin
+        assert (!(o_w_load && o_w_sel == a_sel_q) && !w_loaded_q[a_sel_q])
+        else $error("a row entered the array within 2 cycles of a load into its bank %0d", a_sel_q);
     end
 end
 `endif
