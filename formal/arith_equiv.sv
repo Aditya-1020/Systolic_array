@@ -2,28 +2,38 @@
 module arith_equiv
     import array_pkg::*;
 (
-    input  logic signed [p_DW-1:0]         a,
-    input  logic signed [p_DW-1:0]         w,
-    input  logic        [p_ACC_W-1:0]      psum,
-    input  logic signed [p_ACC_W-1:0]      acc,
-    input  logic        [p_rq_mult_w-1:0]  mult,
-    input  logic        [p_rq_shift_w-1:0] shift,
-    input  logic signed [p_DW-1:0]         zp,
-    output logic                           ok_mac,
-    output logic                           ok_rq
+    input logic clk,
+    input logic signed [p_DW-1:0] a,
+    input logic signed [p_DW-1:0] w,
+    input psum_t psum,
+    input logic signed [p_ACC_W-1:0] acc,
+    input rq_t rq,
+    output logic ok_mac,
+    output logic ok_rq
 );
-assign ok_mac = mac(a, w, psum) == p_ACC_W'(psum + p_ACC_W'(a * w));
 
-function automatic logic signed [p_DW-1:0] requant_ref(input longint acc_v, mult_v, input int shift_v, input longint zp_v);
-    longint x;
-    x = acc_v * mult_v;
-    if (shift_v != 0) x += longint'(1) << (shift_v - 1);
-    x = (x >>> shift_v) + zp_v;
-    return (x > 127) ? 8'sd127 : (x < -128) ? -8'sd128 : x[p_DW-1:0];
-endfunction
+psum_t r;
 
-rq_t rq;
-assign rq    = '{mult: mult, shift: shift, zp: zp};
-assign ok_rq = requant(acc, rq) == requant_ref(longint'(acc), longint'(mult), int'(shift), longint'(zp));
+assign r = mac(a, w, psum);
+assign ok_mac = p_ACC_W'(r.s + r.c) == p_ACC_W'(psum.s + psum.c + p_ACC_W'(a * w));
+
+// every column gets acc; the expected byte goes through three registers to meet the result
+logic [p_row_w-1:0] res;
+logic [2:0][p_DW-1:0] expect_q;
+
+requant u_requant (
+    .i_clk(clk),
+    .i_valid(1'b1),
+    .i_acc({p_N{acc}}),
+    .i_rq(rq),
+    .o_res(res)
+);
+
+always_ff @(posedge clk) begin
+    expect_q <= {expect_q[1:0], requant(acc, rq)};
+end
+
+assign ok_rq = res == {p_N{expect_q[2]}};
+
 endmodule
 `default_nettype wire

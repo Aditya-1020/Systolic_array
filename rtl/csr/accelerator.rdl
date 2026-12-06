@@ -1,0 +1,57 @@
+// accelerator.rdl -- CSR map for array_top.
+// Regenerate accelerator.sv, accelerator_pkg.sv and accelerator.h, from the project root:
+//   peakrdl regblock rtl/csr/accelerator.rdl -o rtl/csr --cpuif apb4-flat --addr-width 32 --err-if-bad-addr --err-if-bad-rw --rt-read-response
+//   peakrdl c-header rtl/csr/accelerator.rdl -o rtl/csr/accelerator.h
+// Field widths follow rtl/array_pkg.sv (16x16 array, 8 buffers of 64 rows, 4 weight slots, queue of 4).
+
+addrmap accelerator {
+    name = "Systolic Array Accelerator";
+    default regwidth = 32;
+    default accesswidth = 32;
+
+    reg {
+        name = "Control";
+        field {
+            desc = "Drive o_irq while any EVENTS flag is set.";
+            sw = rw; hw = r; reset = 0;
+        } irq_en[0:0];
+    } ctrl @ 0x00;
+
+    reg {
+        name = "Status";
+        field { desc = "A job is queued or still writing results.";            sw = r; hw = w; } busy[0:0];
+        field { desc = "The job queue is full: a JOB write now is dropped.";   sw = r; hw = w; } full[1:1];
+        field { desc = "Jobs in the queue (pushed, last result not written)."; sw = r; hw = w; } queued[6:4];
+        field { desc = "Finished jobs, counting from reset, modulo 256.";      sw = r; hw = w; } jobs_done[15:8];
+    } status @ 0x04;
+
+    reg {
+        name = "Job";
+        desc = "Each write queues one job: C[M x 16] = A[M x 16] * W[16 x 16], requantised
+                to INT8 with RQ as it is at the time of the write. Buffers are named by
+                index (0-7); a row is 16 INT8 values.";
+        field { desc = "M - 1: rows of A and of C (M = 1..64).";                 sw = rw; hw = r; swmod; reset = 0; } rows_m1[5:0];
+        field { desc = "Buffer holding A in rows 0..M-1.";                       sw = rw; hw = r; reset = 0; } a_buf[10:8];
+        field { desc = "Buffer receiving C in rows 0..M-1.";                     sw = rw; hw = r; reset = 0; } r_buf[14:12];
+        field { desc = "Buffer holding W.";                                      sw = rw; hw = r; reset = 0; } w_buf[18:16];
+        field { desc = "W is rows 16*w_slot .. 16*w_slot+15 of w_buf; row k = W[k][*]."; sw = rw; hw = r; reset = 0; } w_slot[21:20];
+        field { desc = "Keep the previous job's weights (no load; w_buf, w_slot unused)."; sw = rw; hw = r; reset = 0; } reuse_w[24:24];
+    } job @ 0x08;
+
+    reg {
+        name = "Requantisation";
+        desc = "C = sat8(((acc * mult + 2^(shift-1)) >> shift) + zp): arithmetic shift,
+                rounding half up (no rounding term when shift = 0), saturating to -128..127.";
+        field { desc = "Unsigned multiplier.";  sw = rw; hw = r; reset = 1; } mult[15:0];
+        field { desc = "Right shift, 0-31.";    sw = rw; hw = r; reset = 0; } shift[20:16];
+        field { desc = "Signed zero point.";    sw = rw; hw = r; reset = 0; } zp[31:24];
+    } rq @ 0x0C;
+
+    reg {
+        name = "Events";
+        desc = "Sticky flags; write 1 to clear.";
+        field { desc = "A job finished.";                                                sw = rw; onwrite = woclr; hw = r; hwset; reset = 0; } done[0:0];
+        field { desc = "A host port request outside the buffer map was dropped (reads return 0)."; sw = rw; onwrite = woclr; hw = r; hwset; reset = 0; } addr_err[1:1];
+        field { desc = "A JOB write found the queue full and was dropped.";             sw = rw; onwrite = woclr; hw = r; hwset; reset = 0; } overflow[2:2];
+    } events @ 0x10;
+};
