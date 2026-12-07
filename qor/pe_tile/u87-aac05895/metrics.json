@@ -1,0 +1,91 @@
+{
+ "design": "pe_tile",
+ "run": "u87",
+ "measured": "2026-12-07 01:54",
+ "flow_corner": "WC",
+ "corners": [
+  "WC"
+ ],
+ "status": {
+  "floorplan": "done",
+  "place": "done",
+  "cts": "not saved",
+  "grt": "not saved",
+  "route": "not saved",
+  "final": "not saved"
+ },
+ "problems": [],
+ "values": {
+  "floorplan WC": {
+   "Design": {
+    "die (um)": "36.7 x 36.7",
+    "cell area (um2)": "1060",
+    "utilization": "88%"
+   },
+   "Timing": {
+    "wires": "none, cells not placed",
+    "setup WNS (ps)": "-16.6",
+    "setup TNS (ps)": "-66.4",
+    "setup fails": "4",
+    "hold WNS (ps)": "0.2",
+    "hold TNS (ps)": "0.0",
+    "hold fails": "0",
+    "slew violations": "0",
+    "cap violations": "0"
+   },
+   "Power and IR drop": {
+    "activity": "default, no ACTIVITY_VCD",
+    "total (mW)": "7.13",
+    "switching (mW)": "2.48",
+    "leakage (uW)": "12.7"
+   },
+   "Limits": {
+    "setup WNS (ps)": "ok, -16.6 vs -90.0"
+   }
+  },
+  "place WC": {
+   "Design": {
+    "die (um)": "36.7 x 36.7",
+    "cell area (um2)": "1074",
+    "utilization": "90%"
+   },
+   "Timing": {
+    "wires": "placement estimate",
+    "setup WNS (ps)": "-77.9",
+    "setup TNS (ps)": "-256.9",
+    "setup fails": "9",
+    "hold WNS (ps)": "29.5",
+    "hold TNS (ps)": "0.0",
+    "hold fails": "0",
+    "slew violations": "0",
+    "cap violations": "0"
+   },
+   "Power and IR drop": {
+    "activity": "default, no ACTIVITY_VCD",
+    "total (mW)": "7.89",
+    "switching (mW)": "3.17",
+    "leakage (uW)": "12.9",
+    "VDD worst (mV)": "3.29",
+    "VDD average (mV)": "1.11",
+    "VSS worst (mV)": "3.38",
+    "VSS average (mV)": "1.09"
+   },
+   "Limits": {
+    "setup WNS (ps)": "ok, -77.9 vs -90.0",
+    "IR drop (mV)": "ok, 3.38 vs 31.5"
+   },
+   "Routing": {
+    "M2 usage": "36.32%",
+    "M3 usage": "41.52%",
+    "M4 usage": "2.57%",
+    "M5 usage": "3.64%",
+    "overflow": "0",
+    "wirelength (um)": "29152"
+   }
+  }
+ },
+ "sta": {
+  "floorplan WC": "timing at floorplan, WC\n  check  clock    period    WNS    TNS  failing  \u0394WNS  status\n  setup  all           -  -16.6  -66.4        4        VIOL\n  setup  clk_adv     900  -16.6  -66.4        4        VIOL\n  setup  clk_w0      900  192.8    0.0        0        met\n  setup  clk_w1      900  192.8    0.0        0        met\n  hold   all           -    0.2    0.0        0        met\n  hold   clk_adv     900    0.2    0.0        0        met\n  hold   clk_w0      900    0.2    0.0        0        met\n  hold   clk_w1      900    0.2    0.0        0        met\n  slew violations 0, capacitance violations 0\n\nsetup violators at floorplan, WC: 4 endpoints in 1 groups\n  worst    TNS  ends  type     cells  before  after  endpoint          from\n  -16.6  -66.4     4  reg2out      1   732.8    8.8  o_a_sel_right[*]  g_rows[0].g_cols[3].u_pe.o_a_sel\n  before/after: worst slack into the launching registers / out of the capturing ones, or at a port the neighbouring tile's mirrored one.\n  Positive: room for useful skew or an SDC budget shift. Negative or -: none, the logic itself must get faster.\n\nhold: no failing endpoints at floorplan, WC",
+  "place WC": "timing at place, WC, \u0394WNS since floorplan\n  check  clock    period    WNS     TNS  failing    \u0394WNS  status\n  setup  all           -  -77.9  -256.9        9   -61.3  VIOL\n  setup  clk_adv     900  -77.9  -256.9        9   -61.3  VIOL\n  setup  clk_w0      900   89.8     0.0        0  -103.0  met\n  setup  clk_w1      900   89.8     0.0        0  -103.0  met\n  hold   all           -   29.5     0.0        0   +29.3  met\n  hold   clk_adv     900   46.3     0.0        0   +46.1  met\n  hold   clk_w0      900   29.5     0.0        0   +29.3  met\n  hold   clk_w1      900   29.5     0.0        0   +29.3  met\n  slew violations 0, capacitance violations 0\n\nsetup violators at place, WC: 9 endpoints in 3 groups\n  worst     TNS  ends  type     cells  before  after  endpoint                            from\n  -77.9  -118.4     4  reg2reg     12   715.8  115.9  g_rows[3].g_cols[3].u_pe.o_psum[*]  g_rows[3].g_cols[2].u_pe.o_a_sel\n  -45.1   -45.1     1  in2reg      13   -24.9  120.1  g_rows[3].g_cols[0].u_pe.o_psum[*]  i_a_sel_left[*]\n  -24.9   -93.4     4  reg2out      1   704.7  -45.1  o_a_sel_right[*]                    g_rows[3].g_cols[3].u_pe.o_a_sel\n  before/after: worst slack into the launching registers / out of the capturing ones, or at a port the neighbouring tile's mirrored one.\n  Positive: room for useful skew or an SDC budget shift. Negative or -: none, the logic itself must get faster.\n\nhold: no failing endpoints at place, WC"
+ }
+}

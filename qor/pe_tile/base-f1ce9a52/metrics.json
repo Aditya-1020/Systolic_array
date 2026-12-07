@@ -1,0 +1,529 @@
+{
+ "design": "pe_tile",
+ "run": "base",
+ "measured": "2026-12-07 01:44",
+ "flow_corner": "WC",
+ "corners": [
+  "BC",
+  "TC",
+  "WC"
+ ],
+ "status": {
+  "floorplan": "done",
+  "place": "done",
+  "cts": "done",
+  "grt": "done",
+  "route": "done",
+  "final": "done"
+ },
+ "problems": [],
+ "values": {
+  "floorplan BC": {
+   "Timing": {
+    "wires": "none, cells not placed",
+    "setup WNS (ps)": "50.6",
+    "setup TNS (ps)": "0.0",
+    "setup fails": "0",
+    "hold WNS (ps)": "6.3",
+    "hold TNS (ps)": "0.0",
+    "hold fails": "0",
+    "slew violations": "0",
+    "cap violations": "0"
+   },
+   "Power and IR drop": {
+    "activity": "default, no ACTIVITY_VCD",
+    "total (mW)": "12.05",
+    "switching (mW)": "4.41",
+    "leakage (uW)": "0.8"
+   }
+  },
+  "floorplan TC": {
+   "Timing": {
+    "wires": "none, cells not placed",
+    "setup WNS (ps)": "26.4",
+    "setup TNS (ps)": "0.0",
+    "setup fails": "0",
+    "hold WNS (ps)": "3.0",
+    "hold TNS (ps)": "0.0",
+    "hold fails": "0",
+    "slew violations": "0",
+    "cap violations": "0"
+   },
+   "Power and IR drop": {
+    "activity": "default, no ACTIVITY_VCD",
+    "total (mW)": "9.08",
+    "switching (mW)": "3.29",
+    "leakage (uW)": "0.9"
+   }
+  },
+  "floorplan WC": {
+   "Design": {
+    "die (um)": "39.4 x 39.4",
+    "cell area (um2)": "1061",
+    "utilization": "76%"
+   },
+   "Timing": {
+    "wires": "none, cells not placed",
+    "setup WNS (ps)": "-16.6",
+    "setup TNS (ps)": "-66.4",
+    "setup fails": "4",
+    "hold WNS (ps)": "0.2",
+    "hold TNS (ps)": "0.0",
+    "hold fails": "0",
+    "slew violations": "0",
+    "cap violations": "0"
+   },
+   "Power and IR drop": {
+    "activity": "default, no ACTIVITY_VCD",
+    "total (mW)": "7.13",
+    "switching (mW)": "2.48",
+    "leakage (uW)": "12.7"
+   },
+   "Limits": {
+    "setup WNS (ps)": "ok, -16.6 vs -90.0"
+   }
+  },
+  "place BC": {
+   "Timing": {
+    "wires": "placement estimate",
+    "setup WNS (ps)": "48.0",
+    "setup TNS (ps)": "0.0",
+    "setup fails": "0",
+    "hold WNS (ps)": "22.3",
+    "hold TNS (ps)": "0.0",
+    "hold fails": "0",
+    "slew violations": "0",
+    "cap violations": "0"
+   },
+   "Power and IR drop": {
+    "activity": "default, no ACTIVITY_VCD",
+    "total (mW)": "13.05",
+    "switching (mW)": "5.29",
+    "leakage (uW)": "0.8",
+    "VDD worst (mV)": "4.09",
+    "VDD average (mV)": "1.43",
+    "VSS worst (mV)": "4.18",
+    "VSS average (mV)": "1.41"
+   }
+  },
+  "place TC": {
+   "Timing": {
+    "wires": "placement estimate",
+    "setup WNS (ps)": "22.5",
+    "setup TNS (ps)": "0.0",
+    "setup fails": "0",
+    "hold WNS (ps)": "26.5",
+    "hold TNS (ps)": "0.0",
+    "hold fails": "0",
+    "slew violations": "0",
+    "cap violations": "0"
+   },
+   "Power and IR drop": {
+    "activity": "default, no ACTIVITY_VCD",
+    "total (mW)": "9.90",
+    "switching (mW)": "4.02",
+    "leakage (uW)": "0.9",
+    "VDD worst (mV)": "3.42",
+    "VDD average (mV)": "1.19",
+    "VSS worst (mV)": "3.39",
+    "VSS average (mV)": "1.17"
+   }
+  },
+  "place WC": {
+   "Design": {
+    "die (um)": "39.4 x 39.4",
+    "cell area (um2)": "1075",
+    "utilization": "77%"
+   },
+   "Timing": {
+    "wires": "placement estimate",
+    "setup WNS (ps)": "-22.8",
+    "setup TNS (ps)": "-90.3",
+    "setup fails": "4",
+    "hold WNS (ps)": "29.5",
+    "hold TNS (ps)": "0.0",
+    "hold fails": "0",
+    "slew violations": "0",
+    "cap violations": "0"
+   },
+   "Power and IR drop": {
+    "activity": "default, no ACTIVITY_VCD",
+    "total (mW)": "7.78",
+    "switching (mW)": "3.07",
+    "leakage (uW)": "12.9",
+    "VDD worst (mV)": "3.00",
+    "VDD average (mV)": "1.04",
+    "VSS worst (mV)": "2.96",
+    "VSS average (mV)": "1.02"
+   },
+   "Limits": {
+    "setup WNS (ps)": "ok, -22.8 vs -90.0",
+    "IR drop (mV)": "ok, 3.0 vs 31.5"
+   },
+   "Routing": {
+    "M2 usage": "30.06%",
+    "M3 usage": "34.88%",
+    "M4 usage": "1.52%",
+    "M5 usage": "2.50%",
+    "overflow": "0",
+    "wirelength (um)": "28063"
+   }
+  },
+  "cts BC": {
+   "Timing": {
+    "wires": "placement estimate",
+    "setup WNS (ps)": "45.8",
+    "setup TNS (ps)": "0.0",
+    "setup fails": "0",
+    "hold WNS (ps)": "14.3",
+    "hold TNS (ps)": "0.0",
+    "hold fails": "0",
+    "slew violations": "0",
+    "cap violations": "0",
+    "clock skew (ps)": "8.1"
+   },
+   "Power and IR drop": {
+    "activity": "default, no ACTIVITY_VCD",
+    "total (mW)": "14.91",
+    "switching (mW)": "6.14",
+    "leakage (uW)": "0.8",
+    "VDD worst (mV)": "4.21",
+    "VDD average (mV)": "1.44",
+    "VSS worst (mV)": "4.27",
+    "VSS average (mV)": "1.41"
+   }
+  },
+  "cts TC": {
+   "Timing": {
+    "wires": "placement estimate",
+    "setup WNS (ps)": "19.8",
+    "setup TNS (ps)": "0.0",
+    "setup fails": "0",
+    "hold WNS (ps)": "12.8",
+    "hold TNS (ps)": "0.0",
+    "hold fails": "0",
+    "slew violations": "0",
+    "cap violations": "0",
+    "clock skew (ps)": "10.4"
+   },
+   "Power and IR drop": {
+    "activity": "default, no ACTIVITY_VCD",
+    "total (mW)": "11.31",
+    "switching (mW)": "4.67",
+    "leakage (uW)": "1.0",
+    "VDD worst (mV)": "3.53",
+    "VDD average (mV)": "1.20",
+    "VSS worst (mV)": "3.46",
+    "VSS average (mV)": "1.18"
+   }
+  },
+  "cts WC": {
+   "Design": {
+    "die (um)": "39.4 x 39.4",
+    "cell area (um2)": "1113",
+    "utilization": "80%"
+   },
+   "Timing": {
+    "wires": "placement estimate",
+    "setup WNS (ps)": "-27.0",
+    "setup TNS (ps)": "-102.5",
+    "setup fails": "4",
+    "hold WNS (ps)": "8.7",
+    "hold TNS (ps)": "0.0",
+    "hold fails": "0",
+    "slew violations": "0",
+    "cap violations": "0",
+    "clock skew (ps)": "15.8"
+   },
+   "Power and IR drop": {
+    "activity": "default, no ACTIVITY_VCD",
+    "total (mW)": "8.89",
+    "switching (mW)": "3.58",
+    "leakage (uW)": "13.6",
+    "VDD worst (mV)": "3.09",
+    "VDD average (mV)": "1.05",
+    "VSS worst (mV)": "3.02",
+    "VSS average (mV)": "1.03"
+   },
+   "Limits": {
+    "setup WNS (ps)": "ok, -27.0 vs -45.0"
+   },
+   "Routing": {
+    "M2 usage": "33.22%",
+    "M3 usage": "35.93%",
+    "M4 usage": "3.90%",
+    "M5 usage": "3.99%",
+    "overflow": "0",
+    "wirelength (um)": "30484"
+   }
+  },
+  "grt BC": {
+   "Timing": {
+    "wires": "global routes",
+    "setup WNS (ps)": "43.5",
+    "setup TNS (ps)": "0.0",
+    "setup fails": "0",
+    "hold WNS (ps)": "13.1",
+    "hold TNS (ps)": "0.0",
+    "hold fails": "0",
+    "slew violations": "0",
+    "cap violations": "0",
+    "clock skew (ps)": "12.7"
+   },
+   "Power and IR drop": {
+    "activity": "default, no ACTIVITY_VCD",
+    "total (mW)": "15.41",
+    "switching (mW)": "6.62",
+    "leakage (uW)": "0.8",
+    "VDD worst (mV)": "4.42",
+    "VDD average (mV)": "1.49",
+    "VSS worst (mV)": "4.43",
+    "VSS average (mV)": "1.46"
+   }
+  },
+  "grt TC": {
+   "Timing": {
+    "wires": "global routes",
+    "setup WNS (ps)": "16.9",
+    "setup TNS (ps)": "0.0",
+    "setup fails": "0",
+    "hold WNS (ps)": "11.1",
+    "hold TNS (ps)": "0.0",
+    "hold fails": "0",
+    "slew violations": "0",
+    "cap violations": "0",
+    "clock skew (ps)": "14.5"
+   },
+   "Power and IR drop": {
+    "activity": "default, no ACTIVITY_VCD",
+    "total (mW)": "11.71",
+    "switching (mW)": "5.07",
+    "leakage (uW)": "1.0",
+    "VDD worst (mV)": "3.72",
+    "VDD average (mV)": "1.24",
+    "VSS worst (mV)": "3.60",
+    "VSS average (mV)": "1.22"
+   }
+  },
+  "grt WC": {
+   "Design": {
+    "die (um)": "39.4 x 39.4",
+    "cell area (um2)": "1113",
+    "utilization": "80%"
+   },
+   "Timing": {
+    "wires": "global routes",
+    "setup WNS (ps)": "-30.5",
+    "setup TNS (ps)": "-110.5",
+    "setup fails": "4",
+    "hold WNS (ps)": "7.9",
+    "hold TNS (ps)": "0.0",
+    "hold fails": "0",
+    "slew violations": "0",
+    "cap violations": "0",
+    "clock skew (ps)": "19.0"
+   },
+   "Power and IR drop": {
+    "activity": "default, no ACTIVITY_VCD",
+    "total (mW)": "9.22",
+    "switching (mW)": "3.90",
+    "leakage (uW)": "13.6",
+    "VDD worst (mV)": "3.26",
+    "VDD average (mV)": "1.09",
+    "VSS worst (mV)": "3.14",
+    "VSS average (mV)": "1.07"
+   },
+   "Limits": {
+    "setup WNS (ps)": "ok, -30.5 vs -45.0"
+   },
+   "Routing": {
+    "M2 usage": "34.07%",
+    "M3 usage": "35.89%",
+    "M4 usage": "3.97%",
+    "M5 usage": "3.84%",
+    "overflow": "0",
+    "wirelength (um)": "30778"
+   }
+  },
+  "route BC": {
+   "Timing": {
+    "wires": "extracted, OpenRCX",
+    "setup WNS (ps)": "47.3",
+    "setup TNS (ps)": "0.0",
+    "setup fails": "0",
+    "hold WNS (ps)": "14.1",
+    "hold TNS (ps)": "0.0",
+    "hold fails": "0",
+    "slew violations": "0",
+    "cap violations": "0",
+    "clock skew (ps)": "6.1"
+   },
+   "Power and IR drop": {
+    "activity": "default, no ACTIVITY_VCD",
+    "total (mW)": "13.79",
+    "switching (mW)": "5.04",
+    "leakage (uW)": "0.8",
+    "VDD worst (mV)": "3.91",
+    "VDD average (mV)": "1.34",
+    "VSS worst (mV)": "3.76",
+    "VSS average (mV)": "1.31"
+   }
+  },
+  "route TC": {
+   "Timing": {
+    "wires": "extracted, OpenRCX",
+    "setup WNS (ps)": "21.8",
+    "setup TNS (ps)": "0.0",
+    "setup fails": "0",
+    "hold WNS (ps)": "13.3",
+    "hold TNS (ps)": "0.0",
+    "hold fails": "0",
+    "slew violations": "0",
+    "cap violations": "0",
+    "clock skew (ps)": "8.6"
+   },
+   "Power and IR drop": {
+    "activity": "default, no ACTIVITY_VCD",
+    "total (mW)": "10.39",
+    "switching (mW)": "3.76",
+    "leakage (uW)": "1.0",
+    "VDD worst (mV)": "3.26",
+    "VDD average (mV)": "1.11",
+    "VSS worst (mV)": "3.06",
+    "VSS average (mV)": "1.09"
+   }
+  },
+  "route WC": {
+   "Design": {
+    "die (um)": "39.4 x 39.4",
+    "cell area (um2)": "1113",
+    "utilization": "80%"
+   },
+   "Timing": {
+    "wires": "extracted, OpenRCX",
+    "setup WNS (ps)": "-23.8",
+    "setup TNS (ps)": "-94.4",
+    "setup fails": "4",
+    "hold WNS (ps)": "8.3",
+    "hold TNS (ps)": "0.0",
+    "hold fails": "0",
+    "slew violations": "0",
+    "cap violations": "0",
+    "clock skew (ps)": "14.3"
+   },
+   "Power and IR drop": {
+    "activity": "default, no ACTIVITY_VCD",
+    "total (mW)": "8.14",
+    "switching (mW)": "2.84",
+    "leakage (uW)": "13.6",
+    "VDD worst (mV)": "2.85",
+    "VDD average (mV)": "0.97",
+    "VSS worst (mV)": "2.66",
+    "VSS average (mV)": "0.95"
+   },
+   "Routing": {
+    "DRC violations": "0"
+   }
+  },
+  "final BC": {
+   "Timing": {
+    "wires": "extracted, 6_final.spef",
+    "setup WNS (ps)": "43.8",
+    "setup TNS (ps)": "0.0",
+    "setup fails": "0",
+    "hold WNS (ps)": "12.1",
+    "hold TNS (ps)": "0.0",
+    "hold fails": "0",
+    "slew violations": "0",
+    "cap violations": "0",
+    "clock skew (ps)": "14.6"
+   },
+   "Power and IR drop": {
+    "activity": "default, no ACTIVITY_VCD",
+    "total (mW)": "14.71",
+    "switching (mW)": "5.94",
+    "leakage (uW)": "0.8",
+    "VDD worst (mV)": "4.46",
+    "VDD average (mV)": "1.65",
+    "VSS worst (mV)": "5.05",
+    "VSS average (mV)": "1.62"
+   }
+  },
+  "final TC": {
+   "Timing": {
+    "wires": "extracted, 6_final.spef",
+    "setup WNS (ps)": "18.2",
+    "setup TNS (ps)": "0.0",
+    "setup fails": "0",
+    "hold WNS (ps)": "10.3",
+    "hold TNS (ps)": "0.0",
+    "hold fails": "0",
+    "slew violations": "0",
+    "cap violations": "0",
+    "clock skew (ps)": "16.6"
+   },
+   "Power and IR drop": {
+    "activity": "default, no ACTIVITY_VCD",
+    "total (mW)": "11.14",
+    "switching (mW)": "4.50",
+    "leakage (uW)": "1.0",
+    "VDD worst (mV)": "3.73",
+    "VDD average (mV)": "1.37",
+    "VSS worst (mV)": "4.22",
+    "VSS average (mV)": "1.35"
+   }
+  },
+  "final WC": {
+   "Design": {
+    "die (um)": "39.4 x 39.4",
+    "cell area (um2)": "1113",
+    "utilization": "80%"
+   },
+   "Timing": {
+    "wires": "extracted, 6_final.spef",
+    "setup WNS (ps)": "-27.9",
+    "setup TNS (ps)": "-101.8",
+    "setup fails": "4",
+    "hold WNS (ps)": "6.1",
+    "hold TNS (ps)": "0.0",
+    "hold fails": "0",
+    "slew violations": "0",
+    "cap violations": "0",
+    "clock skew (ps)": "21.4"
+   },
+   "Power and IR drop": {
+    "activity": "default, no ACTIVITY_VCD",
+    "total (mW)": "8.75",
+    "switching (mW)": "3.44",
+    "leakage (uW)": "13.6",
+    "VDD worst (mV)": "3.26",
+    "VDD average (mV)": "1.20",
+    "VSS worst (mV)": "3.69",
+    "VSS average (mV)": "1.18"
+   },
+   "Routing": {
+    "DRC violations": "0"
+   }
+  }
+ },
+ "sta": {
+  "floorplan BC": "timing at floorplan, BC\n  check  clock    period    WNS  TNS  failing  \u0394WNS  status\n  setup  all           -   50.6  0.0        0        met\n  setup  clk_adv     900   50.6  0.0        0        met\n  setup  clk_w0      900  209.5  0.0        0        met\n  setup  clk_w1      900  209.5  0.0        0        met\n  hold   all           -    6.3  0.0        0        met\n  hold   clk_adv     900    6.3  0.0        0        met\n  hold   clk_w0      900    6.3  0.0        0        met\n  hold   clk_w1      900    6.3  0.0        0        met\n  slew violations 0, capacitance violations 0\n\nsetup: no failing endpoints at floorplan, BC\n\nhold: no failing endpoints at floorplan, BC",
+  "floorplan TC": "timing at floorplan, TC\n  check  clock    period    WNS  TNS  failing  \u0394WNS  status\n  setup  all           -   26.4  0.0        0        met\n  setup  clk_adv     900   26.4  0.0        0        met\n  setup  clk_w0      900  208.5  0.0        0        met\n  setup  clk_w1      900  208.5  0.0        0        met\n  hold   all           -    3.0  0.0        0        met\n  hold   clk_adv     900    3.0  0.0        0        met\n  hold   clk_w0      900    3.0  0.0        0        met\n  hold   clk_w1      900    3.0  0.0        0        met\n  slew violations 0, capacitance violations 0\n\nsetup: no failing endpoints at floorplan, TC\n\nhold: no failing endpoints at floorplan, TC",
+  "floorplan WC": "timing at floorplan, WC\n  check  clock    period    WNS    TNS  failing  \u0394WNS  status\n  setup  all           -  -16.6  -66.4        4        VIOL\n  setup  clk_adv     900  -16.6  -66.4        4        VIOL\n  setup  clk_w0      900  192.8    0.0        0        met\n  setup  clk_w1      900  192.8    0.0        0        met\n  hold   all           -    0.2    0.0        0        met\n  hold   clk_adv     900    0.2    0.0        0        met\n  hold   clk_w0      900    0.2    0.0        0        met\n  hold   clk_w1      900    0.2    0.0        0        met\n  slew violations 0, capacitance violations 0\n\nsetup violators at floorplan, WC: 4 endpoints in 1 groups\n  worst    TNS  ends  type     cells  before  after  endpoint          from\n  -16.6  -66.4     4  reg2out      1   732.8    8.8  o_a_sel_right[*]  g_rows[0].g_cols[3].u_pe.o_a_sel\n  before/after: worst slack into the launching registers / out of the capturing ones, or at a port the neighbouring tile's mirrored one.\n  Positive: room for useful skew or an SDC budget shift. Negative or -: none, the logic itself must get faster.\n\nhold: no failing endpoints at floorplan, WC",
+  "place BC": "timing at place, BC, \u0394WNS since floorplan\n  check  clock    period    WNS  TNS  failing   \u0394WNS  status\n  setup  all           -   48.0  0.0        0   -2.6  met\n  setup  clk_adv     900   48.0  0.0        0   -2.6  met\n  setup  clk_w0      900  195.4  0.0        0  -14.1  met\n  setup  clk_w1      900  195.4  0.0        0  -14.1  met\n  hold   all           -   22.3  0.0        0  +16.0  met\n  hold   clk_adv     900   22.3  0.0        0  +16.0  met\n  hold   clk_w0      900   22.5  0.0        0  +16.2  met\n  hold   clk_w1      900   22.5  0.0        0  +16.2  met\n  slew violations 0, capacitance violations 0\n\nsetup: no failing endpoints at place, BC\n\nhold: no failing endpoints at place, BC",
+  "place TC": "timing at place, TC, \u0394WNS since floorplan\n  check  clock    period    WNS  TNS  failing   \u0394WNS  status\n  setup  all           -   22.5  0.0        0   -4.0  met\n  setup  clk_adv     900   22.5  0.0        0   -4.0  met\n  setup  clk_w0      900  160.2  0.0        0  -48.3  met\n  setup  clk_w1      900  160.2  0.0        0  -48.3  met\n  hold   all           -   26.5  0.0        0  +23.4  met\n  hold   clk_adv     900   36.0  0.0        0  +32.9  met\n  hold   clk_w0      900   26.5  0.0        0  +23.4  met\n  hold   clk_w1      900   26.5  0.0        0  +23.4  met\n  slew violations 0, capacitance violations 0\n\nsetup: no failing endpoints at place, TC\n\nhold: no failing endpoints at place, TC",
+  "place WC": "timing at place, WC, \u0394WNS since floorplan\n  check  clock    period    WNS    TNS  failing    \u0394WNS  status\n  setup  all           -  -22.8  -90.3        4    -6.2  VIOL\n  setup  clk_adv     900  -22.8  -90.3        4    -6.2  VIOL\n  setup  clk_w0      900   69.5    0.0        0  -123.3  met\n  setup  clk_w1      900   69.5    0.0        0  -123.3  met\n  hold   all           -   29.5    0.0        0   +29.3  met\n  hold   clk_adv     900   45.9    0.0        0   +45.7  met\n  hold   clk_w0      900   29.5    0.0        0   +29.3  met\n  hold   clk_w1      900   29.5    0.0        0   +29.3  met\n  slew violations 0, capacitance violations 0\n\nsetup violators at place, WC: 4 endpoints in 1 groups\n  worst    TNS  ends  type     cells  before  after  endpoint          from\n  -22.8  -90.3     4  reg2out      1   704.7   31.7  o_a_sel_right[*]  g_rows[1].g_cols[3].u_pe.o_a_sel\n  before/after: worst slack into the launching registers / out of the capturing ones, or at a port the neighbouring tile's mirrored one.\n  Positive: room for useful skew or an SDC budget shift. Negative or -: none, the logic itself must get faster.\n\nhold: no failing endpoints at place, WC",
+  "cts BC": "timing at cts, BC, \u0394WNS since place\n  check  clock    period    WNS  TNS  failing  \u0394WNS  status\n  setup  all           -   45.8  0.0        0  -2.1  met\n  setup  clk_adv     900   45.8  0.0        0  -2.1  met\n  setup  clk_w0      900  191.3  0.0        0  -4.0  met\n  setup  clk_w1      900  191.1  0.0        0  -4.2  met\n  hold   all           -   14.3  0.0        0  -7.9  met\n  hold   clk_adv     900   16.5  0.0        0  -5.8  met\n  hold   clk_w0      900   14.3  0.0        0  -8.2  met\n  hold   clk_w1      900   14.5  0.0        0  -8.0  met\n  slew violations 0, capacitance violations 0\n\nsetup: no failing endpoints at cts, BC\n\nhold: no failing endpoints at cts, BC",
+  "cts TC": "timing at cts, TC, \u0394WNS since place\n  check  clock    period    WNS  TNS  failing   \u0394WNS  status\n  setup  all           -   19.8  0.0        0   -2.7  met\n  setup  clk_adv     900   19.8  0.0        0   -2.7  met\n  setup  clk_w0      900  160.1  0.0        0   -0.1  met\n  setup  clk_w1      900  160.1  0.0        0   -0.0  met\n  hold   all           -   12.8  0.0        0  -13.7  met\n  hold   clk_adv     900   21.6  0.0        0  -14.3  met\n  hold   clk_w0      900   12.9  0.0        0  -13.6  met\n  hold   clk_w1      900   12.8  0.0        0  -13.7  met\n  slew violations 0, capacitance violations 0\n\nsetup: no failing endpoints at cts, TC\n\nhold: no failing endpoints at cts, TC",
+  "cts WC": "timing at cts, WC, \u0394WNS since place\n  check  clock    period    WNS     TNS  failing   \u0394WNS  status\n  setup  all           -  -27.0  -102.5        4   -4.2  VIOL\n  setup  clk_adv     900  -27.0  -102.5        4   -4.2  VIOL\n  setup  clk_w0      900   69.2     0.0        0   -0.3  met\n  setup  clk_w1      900   69.3     0.0        0   -0.2  met\n  hold   all           -    8.7     0.0        0  -20.8  met\n  hold   clk_adv     900   25.1     0.0        0  -20.8  met\n  hold   clk_w0      900    9.0     0.0        0  -20.6  met\n  hold   clk_w1      900    8.7     0.0        0  -20.8  met\n  slew violations 0, capacitance violations 0\n\nsetup violators at cts, WC: 4 endpoints in 1 groups\n  worst     TNS  ends  type     cells  before  after  endpoint          from\n  -27.0  -102.5     4  reg2out      1   699.9    7.4  o_a_sel_right[*]  g_rows[2].g_cols[3].u_pe.o_a_sel\n  before/after: worst slack into the launching registers / out of the capturing ones, or at a port the neighbouring tile's mirrored one.\n  Positive: room for useful skew or an SDC budget shift. Negative or -: none, the logic itself must get faster.\n\nhold: no failing endpoints at cts, WC",
+  "grt BC": "timing at grt, BC, \u0394WNS since cts\n  check  clock    period    WNS  TNS  failing  \u0394WNS  status\n  setup  all           -   43.5  0.0        0  -2.4  met\n  setup  clk_adv     900   43.5  0.0        0  -2.4  met\n  setup  clk_w0      900  190.7  0.0        0  -0.6  met\n  setup  clk_w1      900  190.4  0.0        0  -0.7  met\n  hold   all           -   13.1  0.0        0  -1.3  met\n  hold   clk_adv     900   14.5  0.0        0  -2.0  met\n  hold   clk_w0      900   13.1  0.0        0  -1.3  met\n  hold   clk_w1      900   13.6  0.0        0  -0.9  met\n  slew violations 0, capacitance violations 0\n\nsetup: no failing endpoints at grt, BC\n\nhold: no failing endpoints at grt, BC",
+  "grt TC": "timing at grt, TC, \u0394WNS since cts\n  check  clock    period    WNS  TNS  failing   \u0394WNS  status\n  setup  all           -   16.9  0.0        0   -2.9  met\n  setup  clk_adv     900   16.9  0.0        0   -2.9  met\n  setup  clk_w0      900  150.1  0.0        0  -10.1  met\n  setup  clk_w1      900  149.4  0.0        0  -10.8  met\n  hold   all           -   11.1  0.0        0   -1.7  met\n  hold   clk_adv     900   19.0  0.0        0   -2.6  met\n  hold   clk_w0      900   11.1  0.0        0   -1.8  met\n  hold   clk_w1      900   11.6  0.0        0   -1.2  met\n  slew violations 0, capacitance violations 0\n\nsetup: no failing endpoints at grt, TC\n\nhold: no failing endpoints at grt, TC",
+  "grt WC": "timing at grt, WC, \u0394WNS since cts\n  check  clock    period    WNS     TNS  failing   \u0394WNS  status\n  setup  all           -  -30.5  -110.5        4   -3.5  VIOL\n  setup  clk_adv     900  -30.5  -110.5        4   -3.5  VIOL\n  setup  clk_w0      900   57.0     0.0        0  -12.2  met\n  setup  clk_w1      900   56.1     0.0        0  -13.2  met\n  hold   all           -    7.9     0.0        0   -0.8  met\n  hold   clk_adv     900   22.1     0.0        0   -3.0  met\n  hold   clk_w0      900    7.9     0.0        0   -1.1  met\n  hold   clk_w1      900    8.6     0.0        0   -0.1  met\n  slew violations 0, capacitance violations 0\n\nsetup violators at grt, WC: 4 endpoints in 1 groups\n  worst     TNS  ends  type     cells  before  after  endpoint          from\n  -30.5  -110.5     4  reg2out      1   696.8    2.4  o_a_sel_right[*]  g_rows[3].g_cols[3].u_pe.o_a_sel\n  before/after: worst slack into the launching registers / out of the capturing ones, or at a port the neighbouring tile's mirrored one.\n  Positive: room for useful skew or an SDC budget shift. Negative or -: none, the logic itself must get faster.\n\nhold: no failing endpoints at grt, WC",
+  "route BC": "timing at route, BC, \u0394WNS since grt\n  check  clock    period    WNS  TNS  failing  \u0394WNS  status\n  setup  all           -   47.3  0.0        0  +3.8  met\n  setup  clk_adv     900   47.3  0.0        0  +3.8  met\n  setup  clk_w0      900  195.1  0.0        0  +4.4  met\n  setup  clk_w1      900  195.1  0.0        0  +4.7  met\n  hold   all           -   14.1  0.0        0  +1.0  met\n  hold   clk_adv     900   15.6  0.0        0  +1.1  met\n  hold   clk_w0      900   14.1  0.0        0  +1.0  met\n  hold   clk_w1      900   14.1  0.0        0  +0.5  met\n  slew violations 0, capacitance violations 0\n\nsetup: no failing endpoints at route, BC\n\nhold: no failing endpoints at route, BC",
+  "route TC": "timing at route, TC, \u0394WNS since grt\n  check  clock    period    WNS  TNS  failing   \u0394WNS  status\n  setup  all           -   21.8  0.0        0   +4.9  met\n  setup  clk_adv     900   21.8  0.0        0   +4.9  met\n  setup  clk_w0      900  182.7  0.0        0  +32.6  met\n  setup  clk_w1      900  182.7  0.0        0  +33.3  met\n  hold   all           -   13.3  0.0        0   +2.3  met\n  hold   clk_adv     900   18.1  0.0        0   -0.9  met\n  hold   clk_w0      900   13.4  0.0        0   +2.3  met\n  hold   clk_w1      900   13.3  0.0        0   +1.7  met\n  slew violations 0, capacitance violations 0\n\nsetup: no failing endpoints at route, TC\n\nhold: no failing endpoints at route, TC",
+  "route WC": "timing at route, WC, \u0394WNS since grt\n  check  clock    period    WNS    TNS  failing   \u0394WNS  status\n  setup  all           -  -23.8  -94.4        4   +6.6  VIOL\n  setup  clk_adv     900  -23.8  -94.4        4   +6.6  VIOL\n  setup  clk_w0      900  125.6    0.0        0  +68.6  met\n  setup  clk_w1      900  125.6    0.0        0  +69.5  met\n  hold   all           -    8.3    0.0        0   +0.4  met\n  hold   clk_adv     900   20.2    0.0        0   -1.8  met\n  hold   clk_w0      900    8.3    0.0        0   +0.4  met\n  hold   clk_w1      900    8.3    0.0        0   -0.3  met\n  slew violations 0, capacitance violations 0\n\nsetup violators at route, WC: 4 endpoints in 1 groups\n  worst    TNS  ends  type     cells  before  after  endpoint          from\n  -23.8  -94.4     4  reg2out      1   711.7   87.3  o_a_sel_right[*]  g_rows[2].g_cols[3].u_pe.o_a_sel\n  before/after: worst slack into the launching registers / out of the capturing ones, or at a port the neighbouring tile's mirrored one.\n  Positive: room for useful skew or an SDC budget shift. Negative or -: none, the logic itself must get faster.\n\nhold: no failing endpoints at route, WC",
+  "final BC": "timing at final, BC, \u0394WNS since route\n  check  clock    period    WNS  TNS  failing  \u0394WNS  status\n  setup  all           -   43.8  0.0        0  -3.5  met\n  setup  clk_adv     900   43.8  0.0        0  -3.5  met\n  setup  clk_w0      900  191.4  0.0        0  -3.7  met\n  setup  clk_w1      900  192.2  0.0        0  -2.9  met\n  hold   all           -   12.1  0.0        0  -1.9  met\n  hold   clk_adv     900   14.2  0.0        0  -1.3  met\n  hold   clk_w0      900   12.1  0.0        0  -1.9  met\n  hold   clk_w1      900   12.5  0.0        0  -1.5  met\n  slew violations 0, capacitance violations 0\n\nsetup: no failing endpoints at final, BC\n\nhold: no failing endpoints at final, BC",
+  "final TC": "timing at final, TC, \u0394WNS since route\n  check  clock    period    WNS  TNS  failing   \u0394WNS  status\n  setup  all           -   18.2  0.0        0   -3.6  met\n  setup  clk_adv     900   18.2  0.0        0   -3.6  met\n  setup  clk_w0      900  148.1  0.0        0  -34.6  met\n  setup  clk_w1      900  147.2  0.0        0  -35.5  met\n  hold   all           -   10.3  0.0        0   -3.0  met\n  hold   clk_adv     900   17.7  0.0        0   -0.3  met\n  hold   clk_w0      900   10.3  0.0        0   -3.0  met\n  hold   clk_w1      900   10.8  0.0        0   -2.5  met\n  slew violations 0, capacitance violations 0\n\nsetup: no failing endpoints at final, TC\n\nhold: no failing endpoints at final, TC",
+  "final WC": "timing at final, WC, \u0394WNS since route\n  check  clock    period    WNS     TNS  failing   \u0394WNS  status\n  setup  all           -  -27.9  -101.8        4   -4.1  VIOL\n  setup  clk_adv     900  -27.9  -101.8        4   -4.1  VIOL\n  setup  clk_w0      900   60.9     0.0        0  -64.7  met\n  setup  clk_w1      900   60.1     0.0        0  -65.5  met\n  hold   all           -    6.1     0.0        0   -2.1  met\n  hold   clk_adv     900   21.0     0.0        0   +0.7  met\n  hold   clk_w0      900    6.1     0.0        0   -2.2  met\n  hold   clk_w1      900    6.7     0.0        0   -1.6  met\n  slew violations 0, capacitance violations 0\n\nsetup violators at final, WC: 4 endpoints in 1 groups\n  worst     TNS  ends  type     cells  before  after  endpoint          from\n  -27.9  -101.8     4  reg2out      1   697.0   30.0  o_a_sel_right[*]  g_rows[3].g_cols[3].u_pe.o_a_sel\n  before/after: worst slack into the launching registers / out of the capturing ones, or at a port the neighbouring tile's mirrored one.\n  Positive: room for useful skew or an SDC budget shift. Negative or -: none, the logic itself must get faster.\n\nhold: no failing endpoints at final, WC"
+ }
+}

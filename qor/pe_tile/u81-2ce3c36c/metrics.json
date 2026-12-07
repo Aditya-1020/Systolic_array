@@ -1,0 +1,91 @@
+{
+ "design": "pe_tile",
+ "run": "u81",
+ "measured": "2026-12-07 01:54",
+ "flow_corner": "WC",
+ "corners": [
+  "WC"
+ ],
+ "status": {
+  "floorplan": "done",
+  "place": "done",
+  "cts": "not saved",
+  "grt": "not saved",
+  "route": "not saved",
+  "final": "not saved"
+ },
+ "problems": [],
+ "values": {
+  "floorplan WC": {
+   "Design": {
+    "die (um)": "38.0 x 38.0",
+    "cell area (um2)": "1060",
+    "utilization": "82%"
+   },
+   "Timing": {
+    "wires": "none, cells not placed",
+    "setup WNS (ps)": "-16.6",
+    "setup TNS (ps)": "-66.4",
+    "setup fails": "4",
+    "hold WNS (ps)": "0.2",
+    "hold TNS (ps)": "0.0",
+    "hold fails": "0",
+    "slew violations": "0",
+    "cap violations": "0"
+   },
+   "Power and IR drop": {
+    "activity": "default, no ACTIVITY_VCD",
+    "total (mW)": "7.13",
+    "switching (mW)": "2.48",
+    "leakage (uW)": "12.7"
+   },
+   "Limits": {
+    "setup WNS (ps)": "ok, -16.6 vs -90.0"
+   }
+  },
+  "place WC": {
+   "Design": {
+    "die (um)": "38.0 x 38.0",
+    "cell area (um2)": "1074",
+    "utilization": "83%"
+   },
+   "Timing": {
+    "wires": "placement estimate",
+    "setup WNS (ps)": "-22.6",
+    "setup TNS (ps)": "-90.1",
+    "setup fails": "4",
+    "hold WNS (ps)": "29.5",
+    "hold TNS (ps)": "0.0",
+    "hold fails": "0",
+    "slew violations": "0",
+    "cap violations": "0"
+   },
+   "Power and IR drop": {
+    "activity": "default, no ACTIVITY_VCD",
+    "total (mW)": "7.78",
+    "switching (mW)": "3.07",
+    "leakage (uW)": "12.9",
+    "VDD worst (mV)": "3.47",
+    "VDD average (mV)": "1.06",
+    "VSS worst (mV)": "3.31",
+    "VSS average (mV)": "1.05"
+   },
+   "Limits": {
+    "setup WNS (ps)": "ok, -22.6 vs -90.0",
+    "IR drop (mV)": "ok, 3.47 vs 31.5"
+   },
+   "Routing": {
+    "M2 usage": "32.70%",
+    "M3 usage": "37.71%",
+    "M4 usage": "1.62%",
+    "M5 usage": "2.88%",
+    "overflow": "0",
+    "wirelength (um)": "28165"
+   }
+  }
+ },
+ "sta": {
+  "floorplan WC": "timing at floorplan, WC\n  check  clock    period    WNS    TNS  failing  \u0394WNS  status\n  setup  all           -  -16.6  -66.4        4        VIOL\n  setup  clk_adv     900  -16.6  -66.4        4        VIOL\n  setup  clk_w0      900  192.8    0.0        0        met\n  setup  clk_w1      900  192.8    0.0        0        met\n  hold   all           -    0.2    0.0        0        met\n  hold   clk_adv     900    0.2    0.0        0        met\n  hold   clk_w0      900    0.2    0.0        0        met\n  hold   clk_w1      900    0.2    0.0        0        met\n  slew violations 0, capacitance violations 0\n\nsetup violators at floorplan, WC: 4 endpoints in 1 groups\n  worst    TNS  ends  type     cells  before  after  endpoint          from\n  -16.6  -66.4     4  reg2out      1   732.8    8.8  o_a_sel_right[*]  g_rows[0].g_cols[3].u_pe.o_a_sel\n  before/after: worst slack into the launching registers / out of the capturing ones, or at a port the neighbouring tile's mirrored one.\n  Positive: room for useful skew or an SDC budget shift. Negative or -: none, the logic itself must get faster.\n\nhold: no failing endpoints at floorplan, WC",
+  "place WC": "timing at place, WC, \u0394WNS since floorplan\n  check  clock    period    WNS    TNS  failing   \u0394WNS  status\n  setup  all           -  -22.6  -90.1        4   -6.0  VIOL\n  setup  clk_adv     900  -22.6  -90.1        4   -6.0  VIOL\n  setup  clk_w0      900  106.3    0.0        0  -86.5  met\n  setup  clk_w1      900  106.3    0.0        0  -86.5  met\n  hold   all           -   29.5    0.0        0  +29.3  met\n  hold   clk_adv     900   46.0    0.0        0  +45.8  met\n  hold   clk_w0      900   29.5    0.0        0  +29.3  met\n  hold   clk_w1      900   29.5    0.0        0  +29.3  met\n  slew violations 0, capacitance violations 0\n\nsetup violators at place, WC: 4 endpoints in 1 groups\n  worst    TNS  ends  type     cells  before  after  endpoint          from\n  -22.6  -90.1     4  reg2out      1   705.5   28.6  o_a_sel_right[*]  g_rows[2].g_cols[3].u_pe.o_a_sel\n  before/after: worst slack into the launching registers / out of the capturing ones, or at a port the neighbouring tile's mirrored one.\n  Positive: room for useful skew or an SDC budget shift. Negative or -: none, the logic itself must get faster.\n\nhold: no failing endpoints at place, WC"
+ }
+}
