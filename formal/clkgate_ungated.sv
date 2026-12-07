@@ -1,5 +1,5 @@
 `default_nettype none
-// Clock gate for the arithmetic proof only
+// ungated clock gate for the arith proof
 module OPENROAD_CLKGATE (
     input  logic CK,
     input  logic E,

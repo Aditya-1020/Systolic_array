@@ -1,6 +1,5 @@
 `default_nettype none
-// Behavioural model of the ORFS clock-gate cell (latch-based ICG).
-// Synthesis maps OPENROAD_CLKGATE to the platform ICG via the platform's cells_clkgate.v.
+// sim model of the ORFS latch icg, synth maps it with the platform's cells_clkgate.v
 module OPENROAD_CLKGATE (
     input  logic CK,
     input  logic E,

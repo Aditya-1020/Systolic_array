@@ -1,10 +1,10 @@
 `default_nettype none
-// Job queue and three in-order stages that overlap consecutive jobs:
-//   load    N weight rows into the free weight bank (or keep the current bank: reuse_w)
-//   issue   M activation rows into the array, one per cycle, tagged with the job's bank
-//   retire  requantise rows as they leave the array and write them to r_buf RQ_LAT cycles later
-// A job does not read a buffer an older job or a waiting host write still writes, and a new
-// weight set waits until every job using that bank has left the array.
+// job queue, 3 in-order stages overlapping consecutive jobs
+//   load    N weight rows into the free bank (reuse_w keeps the current one)
+//   issue   M activation rows, one per cycle, tagged with the job's bank
+//   retire  requant rows leaving the array, write to r_buf RQ_LAT cycles later
+// a job waits on buffers an older job or pending host write still writes,
+// new weights wait until every job on that bank has left the array
 module array_scheduler import array_pkg::*; #(
     parameter int RQ_LAT = p_rq_lat
 )(

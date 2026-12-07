@@ -1,5 +1,4 @@
-// Synthesis-only macro declarations (ORFS adds this file; simulation uses the
-// macro's behavioural model in fakeram/<platform>/ instead).
+// synth-only blackbox, sim uses the behavioural model
 `default_nettype none
 (* blackbox *) module sram_sp_64x64 (
     input  logic        clk,

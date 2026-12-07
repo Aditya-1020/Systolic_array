@@ -1,8 +1,7 @@
-// accelerator.rdl -- CSR map for array_top.
-// Regenerate accelerator.sv, accelerator_pkg.sv and accelerator.h, from the project root:
+// csr map for array_top, regenerate from the project root:
 //   peakrdl regblock rtl/csr/accelerator.rdl -o rtl/csr --cpuif apb4-flat --addr-width 32 --err-if-bad-addr --err-if-bad-rw --rt-read-response
 //   peakrdl c-header rtl/csr/accelerator.rdl -o rtl/csr/accelerator.h
-// Field widths follow rtl/array_pkg.sv (16x16 array, 8 buffers of 64 rows, 4 weight slots, queue of 4).
+// widths follow array_pkg.sv (16x16 array, 8 buffers x 64 rows, 4 weight slots, queue of 4)
 
 addrmap accelerator {
     name = "Systolic Array Accelerator";
