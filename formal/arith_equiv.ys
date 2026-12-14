@@ -4,5 +4,6 @@ prep -flatten -top arith_equiv
 opt_clean
 # mac is combinational; -seq 1 since yosys 0.7x won't take requant's flops in a plain proof
 sat -verify -seq 1 -prove ok_mac 1
+sat -verify -seq 1 -prove ok_carry 1
 # any start state, p_rq_lat (5) cycles fill the pipe, check the 6th
 sat -verify -seq 6 -prove-skip 5 -prove ok_rq 1

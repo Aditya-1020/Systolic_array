@@ -22,15 +22,20 @@ OPENROAD_CLKGATE u_cg_w0 (.CK(i_clk), .E(i_w_load & ~i_w_sel), .GCK(clk_w0));
 OPENROAD_CLKGATE u_cg_w1 (.CK(i_clk), .E(i_w_load & i_w_sel), .GCK(clk_w1));
 OPENROAD_CLKGATE u_cg_adv (.CK(i_clk), .E(i_a_advance), .GCK(clk_adv));
 
-// row r enters r advances late
+// row r enters r advances late, its a one more: the pes take a_sel an advance ahead of a (pe o_a_sel)
 logic [N*DW-1:0] a_skewed;
 logic [N-1:0] sel_skewed;
 
 for (genvar r = 0; r < N; r++) begin : g_skew
-    delay_line #(.W(DW + 1), .DEPTH(r)) u_dly (
+    delay_line #(.W(1), .DEPTH(r)) u_sel_dly (
         .i_clk(clk_adv),
-        .i_d({i_a_sel, i_a_data[r*DW +: DW]}),
-        .o_q({sel_skewed[r], a_skewed[r*DW +: DW]})
+        .i_d(i_a_sel),
+        .o_q(sel_skewed[r])
+    );
+    delay_line #(.W(DW), .DEPTH(r + 1)) u_a_dly (
+        .i_clk(clk_adv),
+        .i_d(i_a_data[r*DW +: DW]),
+        .o_q(a_skewed[r*DW +: DW])
     );
 end
 

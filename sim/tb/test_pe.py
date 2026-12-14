@@ -42,11 +42,14 @@ async def mac_two_banks(dut):
         stimulus = [(a, 0, sel) for a in INT8_CORNERS for sel in (0, 1)]
         stimulus += [(1, psum_max, 0), (127, psum_max, 1), (-1, psum_min, 0), (-128, psum_min, 1)]  # wraparound
         stimulus += [(rng.randint(-128, 127), rng.randint(psum_min, psum_max), rng.randint(0, 1)) for _ in range(24)]
-        for a, psum, sel in stimulus:
+        # i_a_sel runs one advance ahead of i_a: the first one goes in alone
+        dut.i_a_sel.value = stimulus[0][2]
+        await pulse_clock(dut.i_clk_adv)
+        for (a, psum, sel), (_, _, ahead) in zip(stimulus, stimulus[1:] + [(0, 0, 0)]):
             write_signed(dut.i_a, a, dw)
             write_psum(dut.i_psum, psum, acc_w, rng)
-            dut.i_a_sel.value = sel
+            dut.i_a_sel.value = ahead
             await pulse_clock(dut.i_clk_adv)
             exp = wrap_signed(psum + a * (w1 if sel else w0), acc_w)
             assert read_psum(dut.o_psum, acc_w) == exp, f"w0={w0} w1={w1} a={a} psum={psum} sel={sel}"
-            assert read_signed(dut.o_a) == a and int(dut.o_a_sel.value) == sel
+            assert read_signed(dut.o_a) == a and int(dut.o_a_sel.value) == ahead

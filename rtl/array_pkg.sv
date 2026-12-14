@@ -10,7 +10,7 @@ localparam int p_N = 16;
 localparam int p_DW = 8;
 localparam int p_ACC_W = 2 * p_DW + $clog2(p_N);
 localparam int p_tile = `ARRAY_TILE;
-localparam int p_total_lat = 2 * p_N;   // skew, array, deskew, + 1 for the column adder
+localparam int p_total_lat = 2 * p_N + 1;   // skew, array, deskew, + 1 for the column adder, + 1 for the a_sel lead
 localparam int p_booth_pp = (p_DW + 1) / 2;
 
 localparam int p_sram_w = 64;
@@ -64,18 +64,32 @@ typedef struct packed {
     rq_t rq;
 } job_t;
 
-function automatic logic booth_neg(input logic [2:0] code);
-    return code[2] & ~(code[1] & code[0]);
+// radix-4 booth digit of w, -2..2: negate, times one, times two
+typedef struct packed {
+    logic neg;
+    logic one;
+    logic two;
+} booth_t;
+
+typedef booth_t [p_booth_pp-1:0] booth_w_t;
+
+function automatic booth_w_t booth(input logic signed [p_DW-1:0] w);
+    logic [2*p_booth_pp:0] bits;
+    booth_w_t d;
+    bits = {{(2*p_booth_pp-p_DW){w[p_DW-1]}}, w, 1'b0};
+    for (int k = 0; k < p_booth_pp; k++) begin
+        d[k].neg = bits[2*k+2] & ~(bits[2*k+1] & bits[2*k]);
+        d[k].one = bits[2*k+1] ^ bits[2*k];
+        d[k].two = (bits[2*k+2] ^ bits[2*k+1]) & ~(bits[2*k+1] ^ bits[2*k]);
+    end
+    return d;
 endfunction
 
-function automatic logic [p_ACC_W-1:0] booth_row(input logic [2:0] code, input logic signed [p_DW-1:0] a);
-    logic [p_ACC_W-1:0] m;
-    case (code)
-        3'b001, 3'b010, 3'b101, 3'b110: m = p_ACC_W'(a);
-        3'b011, 3'b100: m = p_ACC_W'(a) << 1;
-        default: m = '0;
-    endcase
-    return booth_neg(code) ? ~m : m;
+// a times the digit in p_DW+1 bits, ones' complement when negative (its +1 goes in the next row)
+function automatic logic [p_DW:0] booth_row(input booth_t d, input logic signed [p_DW-1:0] a);
+    logic [p_DW:0] m;
+    m = ({(p_DW+1){d.one}} & {a[p_DW-1], a}) | ({(p_DW+1){d.two}} & {a, 1'b0});
+    return d.neg ? ~m : m;
 endfunction
 
 // 3:2 carry-save adder on whole words: x + y + z = s + c (mod 2^p_ACC_W)
@@ -88,19 +102,27 @@ endfunction
 
 
 function automatic psum_t mac(input logic signed [p_DW-1:0] a, input logic signed [p_DW-1:0] w, input psum_t psum);
-    logic [2*p_booth_pp:0] bits;
+    booth_w_t d;
     logic [p_ACC_W-1:0] row [p_booth_pp];
-    logic [p_booth_pp-1:0] neg;
+    logic [p_DW:0] r;
     psum_t l1, l2a, l2b, l3, l4;
-    bits = {{(2*p_booth_pp-p_DW){w[p_DW-1]}}, w, 1'b0};
+    d = booth(w);
     for (int k = 0; k < p_booth_pp; k++) begin
-        neg[k] = booth_neg(bits[2*k +: 3]);
-        row[k] = booth_row(bits[2*k +: 3], a) << (2*k);
+        r = booth_row(d[k], a);
+        row[k] = '0;
+        row[k][p_DW-1:0] = r[p_DW-1:0];
+        if (k == 0) begin
+            row[k][p_DW+2:p_DW] = {~r[p_DW], r[p_DW], r[p_DW]};
+        end else begin
+            row[k][p_DW+1:p_DW] = {1'b1, ~r[p_DW]};
+        end
+        row[k] = row[k] << (2*k);
     end
+    row[p_booth_pp-1][p_ACC_W-1:p_DW+2*p_booth_pp] = '1;
     for (int k = 1; k < p_booth_pp; k++) begin
-        row[k][2*k-2] = neg[k-1];
+        row[k][2*k-2] = d[k-1].neg;
     end
-    l1 = csa(psum.s, psum.c, p_ACC_W'(neg[p_booth_pp-1]) << (2*p_booth_pp-2));
+    l1 = csa(psum.s, psum.c, p_ACC_W'(d[p_booth_pp-1].neg) << (2*p_booth_pp-2));
     l2a = csa(row[0], row[1], row[2]);
     l2b = csa(row[3], l1.s, l1.c);
     l3 = csa(l2a.s, l2a.c, l2b.s);

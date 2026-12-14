@@ -6,9 +6,10 @@
 PYTHON ?= python3
 
 ORFS_NIX ?= $(HOME)/eda/orfs-nix
+PD ?= $(HOME)/workspace/work/asic/pd
 ORFS_FLOW ?= $(ORFS_NIX)/OpenROAD-flow-scripts/flow
-# outside the nix shell, yosys runs through it
-ORFS_ENV := $(if $(shell command -v openroad 2>/dev/null),,nix develop $(ORFS_NIX) --offline --command)
+# outside the nix shell, yosys runs through it (orfs-nix/run: the recorded shell, no nix call)
+ORFS_ENV := $(if $(shell command -v openroad 2>/dev/null),,$(ORFS_NIX)/run)
 # make gl: which pd runs to simulate
 VARIANT ?= base
 TILE_VARIANT ?= base
@@ -17,15 +18,17 @@ RESULTS := build/pd/results/asap7
 filelist = $(shell sed 's/#.*//' $(1))
 RTL := $(call filelist,rtl/files.f)
 SIM_MODELS := sim/openroad_clkgate.sv fakeram/asap7/sram_sp_64x64.v
-FROZEN = $(sort $(shell find rtl sim formal fakeram/asap7 -type f -not -path '*/__pycache__/*'))
+# make freeze | check-freeze (pd/mk/freeze.mk), the other targets work without pd
+FREEZE_DIRS = rtl sim formal fakeram/asap7
+-include $(PD)/mk/freeze.mk
 
-.PHONY: help test lint formal freeze check-freeze gl clean distclean
+.PHONY: help test lint formal gl clean distclean
 
 help:
 	@echo 'verify    make test [RUN="pe array_top"] [WAVES=1]   cocotb benches (sim/run.py)'
 	@echo '          make lint | formal'
-	@echo '          make freeze | check-freeze   record rtl/sim/formal/fakeram | compare with the record'
-	@echo '          make gl [VARIANT=base] [TILE_VARIANT=base]   gate-level simulation of the hardened array'
+	@echo '          make freeze | check-freeze   hash $(FREEZE_DIRS) | compare with the hashes'
+	@echo '          make gl [VARIANT=base] [TILE_VARIANT=base] gate-level simulation of the hardened array'
 	@echo 'harden    in $$ASIC/pd: make help'
 
 # verification
@@ -42,25 +45,16 @@ formal:
 	@grep -E "Final proof equation|SUCCESS" build/formal.log | sed 's/^/  /'
 	@echo 'FORMAL: PASS'
 
-freeze:
-	@sha256sum $(FROZEN) > FREEZE.sha256
-	@echo "froze $(words $(FROZEN)) files"
-
-check-freeze:
-	@mkdir -p build
-	@sha256sum $(FROZEN) | diff FREEZE.sha256 - > build/freeze.diff \
-		|| { echo "changed since make freeze (< frozen, > now):"; grep '^[<>]' build/freeze.diff; exit 1; }
-
 gl:
 	$(PYTHON) sim/run.py --gl $(ORFS_FLOW)/platforms/asap7/verilog/stdcell \
 		$(RESULTS)/array_top/$(VARIANT)/6_final.v $(RESULTS)/pe_tile/$(TILE_VARIANT)/6_final.v
 
 # sim and proof outputs, pd runs stay (make clean_all in $ASIC/pd)
 clean:
-	rm -rf build/sim build/formal.log build/freeze.diff
-	find sim -name __pycache__ -type d -prune -exec rm -rf {} +
+	rm -rf build/sim build/formal.log
+	find sim config -name __pycache__ -type d -prune -exec rm -rf {} +
 
-# everything, pd runs too
+# everything: pd runs, the qor history and released tiles too
 distclean:
 	rm -rf build
-	find sim -name __pycache__ -type d -prune -exec rm -rf {} +
+	find sim config -name __pycache__ -type d -prune -exec rm -rf {} +

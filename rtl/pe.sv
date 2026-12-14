@@ -30,7 +30,7 @@ assign o_w = i_w_sel ? w1 : w0;
 always_ff @(posedge i_clk_adv) begin
     o_a <= i_a;
     o_a_sel <= i_a_sel;
-    o_psum <= mac(i_a, i_a_sel ? w1 : w0, i_psum);
+    o_psum <= mac(i_a, o_a_sel ? w1 : w0, i_psum);
 end
 
 if (p_booth_pp != 4) begin : g_unsupported
