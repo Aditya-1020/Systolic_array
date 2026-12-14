@@ -50,6 +50,11 @@ typedef struct packed {
 } psum_t;
 
 typedef struct packed {
+    logic [p_ACC_W-1:2] c;
+    logic [p_ACC_W-1:0] s;
+} psum_link_t;
+
+typedef struct packed {
     logic reuse_w;
     logic [p_slot_w-1:0] w_slot;
     logic [p_buf_w-1:0] w_buf;
@@ -101,6 +106,14 @@ function automatic psum_t mac(input logic signed [p_DW-1:0] a, input logic signe
     l3 = csa(l2a.s, l2a.c, l2b.s);
     l4 = csa(l3.s, l3.c, l2b.c);
     return l4;
+endfunction
+
+function automatic psum_link_t psum_link(input psum_t p);
+    return '{c: p.c[p_ACC_W-1:2], s: p.s};
+endfunction
+
+function automatic psum_t psum_unlink(input psum_link_t p);
+    return '{c: {p.c, 2'b00}, s: p.s};
 endfunction
 
 function automatic logic [p_DW-1:0] requant(input logic signed [p_ACC_W-1:0] acc, input rq_t rq);

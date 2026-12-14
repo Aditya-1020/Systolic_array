@@ -10,8 +10,8 @@ module pe_tile import array_pkg::*; (
     input logic [p_tile-1:0] i_a_sel_left,
     output logic [p_tile*p_DW-1:0] o_a_right,
     output logic [p_tile-1:0] o_a_sel_right,
-    input psum_t [p_tile-1:0] i_psum_top,
-    output psum_t [p_tile-1:0] o_psum_bottom,
+    input psum_link_t [p_tile-1:0] i_psum_top,
+    output psum_link_t [p_tile-1:0] o_psum_bottom,
     input logic [p_tile*p_DW-1:0] i_w_bottom,
     output logic [p_tile*p_DW-1:0] o_w_top
 );
@@ -29,8 +29,8 @@ for (genvar i = 0; i < T; i++) begin : g_edges
     assign a_sel[i][0] = i_a_sel_left[i];
     assign o_a_right[i*DW +: DW] = a[i][T];
     assign o_a_sel_right[i] = a_sel[i][T];
-    assign psum[0][i] = i_psum_top[i];
-    assign o_psum_bottom[i] = psum[T][i];
+    assign psum[0][i] = psum_unlink(i_psum_top[i]);
+    assign o_psum_bottom[i] = psum_link(psum[T][i]);
     assign w[T][i] = i_w_bottom[i*DW +: DW];
     assign o_w_top[i*DW +: DW] = w[0][i];
 end

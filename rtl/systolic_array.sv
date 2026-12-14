@@ -36,15 +36,15 @@ end
 
 logic [T*DW-1:0] a_out [NT][NT] /* verilator split_var */;
 logic [T-1:0] sel_out [NT][NT] /* verilator split_var */;
-psum_t [T-1:0] p_out [NT][NT] /* verilator split_var */;
+psum_link_t [T-1:0] p_out [NT][NT] /* verilator split_var */;
 logic [T*DW-1:0] w_out [NT][NT] /* verilator split_var */;
-psum_t [N-1:0] c_bottom;
+psum_link_t [N-1:0] c_bottom;
 
 for (genvar tr = 0; tr < NT; tr++) begin : g_tr
     for (genvar tc = 0; tc < NT; tc++) begin : g_tc
         logic [T*DW-1:0] a_in, w_in;
         logic [T-1:0] sel_in;
-        psum_t [T-1:0] p_in;
+        psum_link_t [T-1:0] p_in;
 
         if (tc == 0) begin : g_a_edge
             assign a_in = a_skewed[tr*T*DW +: T*DW];
@@ -91,7 +91,7 @@ end
 for (genvar c = 0; c < N; c++) begin : g_deskew
     delay_line #(.W(ACC_W), .DEPTH(N - c)) u_dly (
         .i_clk(clk_adv),
-        .i_d(c_bottom[c].s + c_bottom[c].c),
+        .i_d(c_bottom[c].s + {c_bottom[c].c, 2'b00}),
         .o_q(o_c_data[c*ACC_W +: ACC_W])
     );
 end
