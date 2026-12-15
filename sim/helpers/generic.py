@@ -23,11 +23,9 @@ def pack_lanes(values, width: int) -> int:
     return packed
 
 
-def unpack_lanes(value, count: int, width: int, signed=True):
+def unpack_lanes(value, count: int, width: int):
     raw = int(value.value) if hasattr(value, "value") else int(value)
-    mask = (1 << width) - 1
-    lanes = [(raw >> (lane * width)) & mask for lane in range(count)]
-    return [wrap_signed(v, width) for v in lanes] if signed else lanes
+    return [wrap_signed(raw >> (lane * width), width) for lane in range(count)]
 
 
 def read_signed(signal) -> int:

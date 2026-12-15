@@ -62,6 +62,13 @@ class Accel:
     async def write_weights(self, buf: int, slot: int, w):
         await self.write_matrix(buf, w, slot * N)
 
+    async def load_slots(self, rng, buf: int = 0):
+        """random weights into every slot of buf, returned."""
+        slots = [random_matrix(rng, N) for _ in range(W_SLOTS)]
+        for s, w in enumerate(slots):
+            await self.write_weights(buf, s, w)
+        return slots
+
     async def read_matrix(self, buf: int, rows: int) -> list[list[int]]:
         return [unpack_row(x) for x in await self.host.read(buf_addr(buf, r) for r in range(rows))]
 
@@ -160,9 +167,7 @@ async def host_port_throughput(dut):
 async def gemm_jobs(dut):
     acc = await setup(dut)
     rng = random.Random(3)
-    slots = [random_matrix(rng, N) for _ in range(W_SLOTS)]
-    for s, w in enumerate(slots):
-        await acc.write_weights(0, s, w)
+    slots = await acc.load_slots(rng)
     small = [[rng.randint(-3, 3) for _ in range(N)] for _ in range(N)]
     await acc.write_weights(7, 0, small)
 
@@ -192,7 +197,7 @@ async def gemm_jobs(dut):
     assert status_jobs_done(status) == len(cases) and not status & STATUS_BUSY
 
 
-async def run_stream(acc: Accel, jobs, acts, rq: Rq, weights_of, probe: FeedProbe, preloaded=None):
+async def run_stream(acc: Accel, jobs, acts, rq: Rq, weights_of, preloaded=None):
     pushed = [Event() for _ in jobs]
     read_done = [Event() for _ in jobs]
     results = [None] * len(jobs)
@@ -235,10 +240,10 @@ async def run_stream(acc: Accel, jobs, acts, rq: Rq, weights_of, probe: FeedProb
         if acts[j] is not None:
             a_of[job.a_buf] = acts[j]
         assert results[j] == gemm_rq(a_of[job.a_buf], weights_of(j), rq), f"job {j} ({job})"
-    return probe.utilisation()
 
 
-def log_util(dut, what: str, probe: FeedProbe, util):
+def log_util(dut, what: str, probe: FeedProbe):
+    util = probe.utilisation()
     if util is None:
         dut._log.info(f"{what}: utilisation not measured (no RTL hierarchy)")
         return
@@ -253,17 +258,15 @@ async def stream_triple_buffered(dut):
     probe = FeedProbe(dut)
     rng = random.Random(4)
     m, n_jobs = BUF_ROWS, 12
-    slots = [random_matrix(rng, N) for _ in range(W_SLOTS)]
-    for s, w in enumerate(slots):
-        await acc.write_weights(0, s, w)
+    slots = await acc.load_slots(rng)
     jobs, slot_of = [], []
     for j in range(n_jobs):
         reuse = j % 3 == 2
         slot_of.append(slot_of[-1] if reuse else j % W_SLOTS)
         jobs.append(Job(m, a_buf=1 + j % 4, r_buf=5 + j % 3, w_buf=0, w_slot=slot_of[-1], reuse_w=reuse))
     acts = [random_matrix(rng, m) for _ in jobs]
-    util = await run_stream(acc, jobs, acts, random_rq(rng), lambda j: slots[slot_of[j]], probe)
-    log_util(dut, f"{n_jobs} jobs x {m} rows, fresh A each, new W on 2 of 3", probe, util)
+    await run_stream(acc, jobs, acts, random_rq(rng), lambda j: slots[slot_of[j]])
+    log_util(dut, f"{n_jobs} jobs x {m} rows, fresh A each, new W on 2 of 3", probe)
 
 
 @cocotb.test()
@@ -273,15 +276,13 @@ async def n_tiling_utilisation(dut):
     probe = FeedProbe(dut)
     rng = random.Random(5)
     m = BUF_ROWS
-    slots = [random_matrix(rng, N) for _ in range(W_SLOTS)]
-    for s, w in enumerate(slots):
-        await acc.write_weights(0, s, w)
+    slots = await acc.load_slots(rng)
     a = random_matrix(rng, m)
     await acc.write_matrix(1, a)
     jobs = [Job(m, a_buf=1, r_buf=2 + j % 6, w_buf=0, w_slot=j % W_SLOTS) for j in range(2 * W_SLOTS)]
-    util = await run_stream(acc, jobs, [None] * len(jobs), Rq(mult=1, shift=8),
-                            lambda j: slots[j % W_SLOTS], probe, preloaded={1: a})
-    log_util(dut, f"{len(jobs)} jobs x {m} rows, shared A, new W every job", probe, util)
+    await run_stream(acc, jobs, [None] * len(jobs), Rq(mult=1, shift=8),
+                     lambda j: slots[j % W_SLOTS], preloaded={1: a})
+    log_util(dut, f"{len(jobs)} jobs x {m} rows, shared A, new W every job", probe)
 
 
 @cocotb.test()

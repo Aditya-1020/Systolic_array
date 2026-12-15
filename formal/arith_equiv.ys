@@ -1,4 +1,4 @@
-read_slang rtl/array_pkg.sv rtl/requant.sv formal/clkgate_ungated.sv formal/arith_equiv.sv --top arith_equiv
+read_slang rtl/array_pkg.sv rtl/fa_n.sv rtl/mac_n.sv rtl/requant.sv formal/clkgate_ungated.sv formal/arith_equiv.sv --top arith_equiv
 prep -flatten -top arith_equiv
 # drop the requant columns the proof doesn't check
 opt_clean

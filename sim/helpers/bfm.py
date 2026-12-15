@@ -7,18 +7,6 @@ import cocotb
 from cocotb.triggers import Event, FallingEdge, ReadOnly, RisingEdge
 
 
-async def until_high_at_edge(clock, signal, timeout: int = 100_000) -> None:
-    """Return just after the first rising edge at which `signal` was 1."""
-    for _ in range(timeout):
-        await ReadOnly()
-        high = bool(signal.value)
-        await RisingEdge(clock)
-        if high:
-            return
-        await FallingEdge(clock)
-    raise TimeoutError(f"{signal._name} never went high")
-
-
 class ApbMaster:
     def __init__(self, dut, clock):
         self.dut, self.clock = dut, clock
@@ -62,7 +50,6 @@ class _Channel:
     def __init__(self, clock, valid, ready, fields):
         self.clock, self.valid, self.ready, self.fields = clock, valid, ready, fields
         self.queue: deque = deque()               # (field values, Event or None)
-        self.beats = 0                            # accepted beats
         valid.value = 0
         for f in fields:
             f.value = 0
@@ -81,7 +68,6 @@ class _Channel:
             accepted = current is not None and bool(self.ready.value)
             await RisingEdge(self.clock)
             if accepted:
-                self.beats += 1
                 if current[1] is not None:
                     current[1].set()
                 current = None

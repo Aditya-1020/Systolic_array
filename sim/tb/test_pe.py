@@ -2,17 +2,14 @@ import random
 import cocotb
 from cocotb.triggers import Timer
 from helpers.array_model import INT8_CORNERS
-from helpers.generic import pulse_clock, read_signed, wrap_signed, write_signed
+from helpers.generic import pack_lanes, pulse_clock, read_signed, unpack_lanes, wrap_signed, write_signed
 
 def write_psum(signal, value: int, acc_w: int, rng: random.Random):
-    mask = (1 << acc_w) - 1
     s = rng.getrandbits(acc_w)
-    signal.value = (((value - s) & mask) << acc_w) | s
+    signal.value = pack_lanes([s, value - s], acc_w)
 
 def read_psum(signal, acc_w: int) -> int:
-    v = int(signal.value)
-    s, c = v & ((1 << acc_w) - 1), v >> acc_w
-    return wrap_signed(s + c, acc_w)
+    return wrap_signed(sum(unpack_lanes(signal, 2, acc_w)), acc_w)
 
 async def load_bank(dut, bank: int, w: int, dw: int):
     dut.i_w_sel.value = bank

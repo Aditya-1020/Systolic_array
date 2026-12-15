@@ -9,7 +9,6 @@ from helpers.generic import pack_lanes, unpack_lanes, wrap_signed
 from helpers.params import P
 
 N, DW, ACC_W = P["N"], P["DW"], P["ACC_W"]
-TOTAL_LAT = P["total_lat"]
 ROW_BYTES, BUF_ROWS, NBUFS = P["row_bytes"], P["buf_rows"], P["nbufs"]
 W_SLOTS, QUEUE = P["w_slots"], P["job_queue"]
 HOST_ADDR_W = P["host_addr_w"]
@@ -42,7 +41,7 @@ def pack_row(values: Sequence[int]) -> int:
 
 
 def unpack_row(word: int) -> list[int]:
-    return unpack_lanes(word, N, DW, signed=True)
+    return unpack_lanes(word, N, DW)
 
 
 @dataclass(frozen=True)

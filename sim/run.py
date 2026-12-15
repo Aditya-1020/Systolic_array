@@ -15,7 +15,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 BUILD = ROOT / "build" / "sim"
-MODELS = [ROOT / "sim" / "openroad_clkgate.sv", ROOT / "fakeram" / "asap7" / "sram_sp_64x64.v"]
+CLKGATE, SRAM = ROOT / "sim" / "openroad_clkgate.sv", ROOT / "fakeram" / "asap7" / "sram_sp_64x64.v"
 RUNS = {
     "pe": ("pe", {}),
     "systolic_array": ("systolic_array", {}),
@@ -61,20 +61,15 @@ def summary(name):
 def run_all():
     """Every run in a child process, PARALLEL at a time, output to build/sim/<run>.log."""
     BUILD.mkdir(parents=True, exist_ok=True)
-    for name in RUNS:
-        (BUILD / name / "results.xml").unlink(missing_ok=True)
 
     def child(name):
         with open(BUILD / f"{name}.log", "w") as log:
-            subprocess.run([sys.executable, __file__, name], stdout=log, stderr=subprocess.STDOUT)
+            return subprocess.run([sys.executable, __file__, name], stdout=log, stderr=subprocess.STDOUT).returncode
 
     with ThreadPoolExecutor(PARALLEL) as pool:
-        list(pool.map(child, RUNS))
-    ok = True
+        ok = not any(pool.map(child, RUNS))
     for name in RUNS:
-        s = summary(name)
-        ok &= s is not None and s.endswith(" FAIL=0")
-        print(f"  {name:20} {s or 'BUILD/RUN ERROR'}")
+        print(f"  {name:20} {summary(name) or 'BUILD/RUN ERROR'}")
     print("RESULT: PASS" if ok else f"RESULT: FAIL (logs in {BUILD})")
     return ok
 
@@ -89,7 +84,12 @@ def main():
 
     if a.gl:
         cells = sorted(f for f in Path(a.gl[0]).glob("*.v") if f.name != "dff.v")
-        sources = cells + [Path(n).resolve() for n in a.gl[1:]] + MODELS[1:]
+        # no lvt models ship: the rvt ones renamed, udps too (same function, lvt tiles use both)
+        lvt = BUILD / "gl" / "lvt_cells.v"
+        lvt.parent.mkdir(parents=True, exist_ok=True)
+        lvt.write_text("".join(f.read_text().replace("_ASAP7_75t_R", "_ASAP7_75t_L").replace("altos_", "altos_l_")
+                               for f in cells))
+        sources = cells + [lvt] + [Path(n).resolve() for n in a.gl[1:]] + [SRAM]
         return simulate("gl", "array_top", {"FUNCTIONAL": 1}, sources, a.waves, build_jobs=2)
     if not a.runs:
         return run_all()
@@ -101,7 +101,7 @@ def main():
             p.error(f"unknown run {name}; runs: {' '.join(RUNS)}")
         top, defines = RUNS[name]
         build_name = name + "".join(f".{k}-{v}" for k, v in extra.items())
-        ok &= simulate(build_name, top, defines | extra, rtl_files() + MODELS, a.waves)
+        ok &= simulate(build_name, top, defines | extra, rtl_files() + [CLKGATE, SRAM], a.waves)
     return ok
 
 

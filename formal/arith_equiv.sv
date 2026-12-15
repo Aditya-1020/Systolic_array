@@ -13,9 +13,16 @@ module arith_equiv
     output logic ok_rq
 );
 
-psum_t r;
+psum_t r_n, r;
 
-assign r = mac(a, w, psum);
+mac_n u_mac (
+    .i_a(a),
+    .i_w(w),
+    .i_psum(psum),
+    .o_psum_n(r_n)
+);
+
+assign r = ~r_n;
 assign ok_mac = p_ACC_W'(r.s + r.c) == p_ACC_W'(psum.s + psum.c + p_ACC_W'(a * w));
 // psum_link_t drops these between tiles
 assign ok_carry = r.c[1:0] == 2'b00;
