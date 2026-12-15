@@ -1,35 +1,71 @@
-# ARRAY_TILE x ARRAY_TILE pes, hardened as a macro for array_top
+# 4x4 pes as a macro for array_top, locked (make check-freeze)
 HERE := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
 ROOT := $(abspath $(HERE)/../..)
 include $(HERE)/../common.mk
 
 export DESIGN_NAME = pe_tile
 export VERILOG_FILES := $(addprefix $(ROOT)/,$(shell sed 's/#.*//' $(ROOT)/rtl/pe_tile.f))
-export ARRAY_TILE = 4
-export VERILOG_DEFINES += -DARRAY_TILE=$(ARRAY_TILE)
 export SDC_FILE = $(HERE)/constraint.sdc
-export IO_CONSTRAINTS = $(HERE)/io.tcl
-# pins 3 tracks apart, 2 free for routing; PIN_LAYERS for io.tcl, ORFS drops IO_PLACER_H/V
-export PIN_SPACING_TRACKS = 3
-export PIN_LAYERS = $(IO_PLACER_H) $(IO_PLACER_V)
-export PLACE_PINS_ARGS = -min_distance $(PIN_SPACING_TRACKS) -min_distance_in_tracks
+export PD_BASELINE = p740-c714
 
-# sweep 2026-12-07, WC at place (util, die um, wns ps):
-#   75 39.4, 78 38.7, 81 38.0  only o_a_sel_right fails (-23), early clock fixes it
-#   84 37.4 -0.8 (a_sel inputs), 87 36.7 -77.9, 90 36.2 -160.7
-# 81: smallest die before the logic slows, 7% less area than 75
-export CORE_UTILIZATION = 81
+# keeps fa_n's polarity
+export POST_SYNTH_TCL = $(HERE)/synth.tcl
+# base on rvt, variants reuse its netlist with lvt
+ifeq ($(or $(FLOW_VARIANT),base),base)
+export ASAP7_USE_VT = RVT
+else
+export ASAP7_USE_VT = RVT LVT
+BASE_NETLIST := $(WORK_HOME)/results/$(PLATFORM)/$(DESIGN_NAME)/base/1_2_yosys.v
+export SYNTH_NETLIST_FILES = $(BASE_NETLIST)
+# resynth base when rtl changes
+$(BASE_NETLIST): $(VERILOG_FILES) $(ADDER_MAP_FILE)
+	flock $(WORK_HOME)/.pe_tile_base_synth.lock env -i HOME=$(HOME) PATH=/usr/bin:/bin make --no-print-directory \
+	  -f $(PD)/Makefile synth DESIGN_CONFIG=$(HERE)/config.mk PROJECT=$(PROJECT) WORK_HOME=$(WORK_HOME) FLOW_VARIANT=base
+endif
+
+# base at 800 makes the shared netlist, the tile closes at 740
+ifeq ($(or $(FLOW_VARIANT),base),base)
+export CLOCK_PERIOD_PS = 800
+else
+export CLOCK_PERIOD_PS = 740
+endif
+
+# die from cell area and util
+export CELL_AREA ?= 1021
+# 92: die 1210 -> 1186 um2
+export TARGET_UTIL ?= 92
+export TARGET_ASPECT ?= 0.6617
+export DIE_MARGIN ?= 0.5
+ifeq ($(CORE_UTILIZATION),)
+fp := $(shell awk -v a=$(CELL_AREA) -v u=$(TARGET_UTIL) -v k=$(TARGET_ASPECT) -v m=$(DIE_MARGIN) 'BEGIN { \
+  core = a * 100 / u * 1e6; M = int(m * 1000 + 0.5); \
+  x = int((M + 53) / 54) * 54; y = int((M + 269) / 270) * 270; \
+  r = 2 * int(sqrt(core * k) / 540 + 0.5); n = int(core / (r * 270) / 54); \
+  if (n * 54 * r * 270 < core) n++; \
+  print x / 1000, y / 1000, (x + 54 * n) / 1000, (y + 270 * r) / 1000, (2 * x + 54 * n) / 1000, (2 * y + 270 * r) / 1000 }')
+export CORE_AREA = $(wordlist 1,4,$(fp))
+export DIE_AREA = 0 0 $(wordlist 5,6,$(fp))
+else
+export CORE_ASPECT_RATIO ?= 0.67
+export CORE_MARGIN ?= $(DIE_MARGIN)
+endif
 export PLACE_DENSITY_LB_ADDON = 0.25
 
-# useful skew: their launch regs clock one buffer (~45 ps at WC) early (early_clock, helpers.tcl)
-export EARLY_CLOCK_OUTPUTS = o_a_sel_right*
+export IO_CONSTRAINTS = $(HERE)/io.tcl
+export PIN_SPACING_TRACKS = 3
+# orfs unsets these before floorplan
+export PIN_LAYERS = $(IO_PLACER_H) $(IO_PLACER_V)
+# neighbour ports for sta
+export PD_DESIGN_TCL = $(HERE)/pd.tcl
 
 export PDN_TCL = $(HERE)/pdn.tcl
-# array_top's M6 straps feed the tile every 4.32 um (68 tracks), pdnsim's supply points
-export PDNSIM_STRAP_TRACK_PITCH = 68
-# M6 and up are array_top's
-export MAX_ROUTING_LAYER = M5
+# deck-clean pdn vias
+export POST_PDN_TCL = $(ASAP7_FIX)/pdn_vias.tcl
+# array_top's m6 pitch
+export PD_IR_STRAP_PITCH = 68
+# from sim/run.py systolic_array --waves
+export PD_ACTIVITY_VCD = $(ROOT)/build/sim/systolic_array/dump.vcd
+export PD_ACTIVITY_SCOPE = systolic_array/g_tr[3]/g_tc[0]/u_tile
 
-# activity for power and ir drop: sim/run.py systolic_array --waves, 10 ns clock
-export ACTIVITY_VCD = $(ROOT)/build/sim/systolic_array/dump.vcd
-export ACTIVITY_CLOCK_PS = 10000
+# m6 up is array_top's
+export MAX_ROUTING_LAYER = M5

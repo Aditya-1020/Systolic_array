@@ -1,55 +1,116 @@
-# pin plan: a left -> right, psum top -> bottom, w bottom -> top. inputs on their edge, each output
-# mirrors its input on the far edge so abutting tiles wire straight. position on the edge: 3_2
+# pins mirrored on opposite edges so tiles abut
 
-set block [ord::get_db_block]
-set die [$block getDieArea]
-set pins {left 0 right 0 top 0 bottom 0}
+# edge: buses pe by pe, mirrors opposite
+set plan {
+  left {i_a_left i_a_sel_left}
+  top  {i_psum_top o_w_top}
+}
+# unmirrored ports (clocks, w_sel) mid-edge
+set loose left
 
-# a bus's bit suffixes, "" for a 1-bit bus
-proc bits {bus} {
-  set bits {}
-  foreach bterm [[ord::get_db_block] getBTerms] {
-    set name [$bterm getName]
-    if {$name eq $bus} { lappend bits "" }
-    if {[string match "$bus\\\[*" $name]} { lappend bits [string range $name [string length $bus] end] }
+source $::env(PD_DESIGN_TCL)
+
+# signal ports only
+proc signals {} {
+  lmap bterm [[ord::get_db_block] getBTerms] {
+    if {[$bterm getSigType] in {POWER GROUND}} continue
+    set bterm
   }
+}
+
+# bus bits in index order
+proc bits {bus} {
+  set block [ord::get_db_block]
+  set bits {}
+  for {set i 0} {[$block findBTerm "$bus\[$i\]"] ne "NULL"} {incr i} { lappend bits "$bus\[$i\]" }
   return $bits
 }
 
-foreach {in edge out far_edge} {
-  i_a_left     left   o_a_right     right
-  i_a_sel_left left   o_a_sel_right right
-  i_psum_top   top    o_psum_bottom bottom
-  i_w_bottom   bottom o_w_top       top
-} {
-  set ins {}
-  set pairs {}
-  foreach bit [bits $in] {
-    lappend ins $in$bit
-    lappend pairs $in$bit $out$bit
+# slots {bit mirror}: bit j of n at (j + 1/2) / n of a pe
+proc slots {buses tiles} {
+  set slots {}
+  for {set pe 0} {$pe < $tiles} {incr pe} {
+    set mine {}
+    foreach bus $buses {
+      set far [string trimright [mirror $bus] *]
+      set bits [bits $bus]
+      set n [expr {[llength $bits] / $tiles}]
+      set j 0
+      foreach bit [lrange $bits [expr {$pe * $n}] [expr {($pe + 1) * $n - 1}]] {
+        lappend mine [list [expr {($j + 0.5) / $n}] $bit [string map [list $bus $far] $bit]]
+        incr j
+      }
+    }
+    # stable sort keeps bus order
+    foreach slot [lsort -real -index 0 $mine] { lappend slots [lrange $slot 1 end] }
   }
-  # inputs only, the placer drops it on the mirrored pin
-  set_io_pin_constraint -region $edge:* -pin_names $ins
-  set_io_pin_constraint -mirrored_pins $pairs
-  dict incr pins $edge [llength $ins]
-  dict incr pins $far_edge [llength $ins]
+  return $slots
 }
 
-# clocks and w_sel go to every pe: middle third of the left edge
-set height [expr {[$die dy] / double([$block getDbUnitsPerMicron])}]
-set_io_pin_constraint -region [format left:%.2f-%.2f [expr {$height / 3}] [expr {2 * $height / 3}]] \
-  -pin_names {i_clk_adv i_clk_w0 i_clk_w1 i_w_sel}
-dict incr pins left 4
+# unmirrored ports, one pin a slot
+proc loose {} {
+  lmap bterm [signals] {
+    if {[mirror [$bterm getName]] ne ""} continue
+    list [$bterm getName]
+  }
+}
 
-# fail here, not in 3_2, if an edge can't fit its pins PIN_SPACING_TRACKS apart
+# edge length for n pins g tracks apart
+proc edge_for {origin step n g} { ord::dbu_to_microns [expr {2 * $origin + $n * $g * $step}] }
+
+# n spots along an edge, widest track spacing that fits
+proc spread {edge layer n} {
+  set axis [dict get {left Y right Y top X bottom X} $edge]
+  set grid [[ord::get_db_block] findTrackGrid [[ord::get_db_tech] findLayer $layer]]
+  lassign [$grid getGridPattern$axis 0] origin t step
+  set g [expr {($t - 1) / $n}]
+  set min $::env(PIN_SPACING_TRACKS)
+  puts [format "io.tcl: %-6s %3d pins every %2d %s tracks (%.3f um); %d tracks needs %.2f um" $edge $n $g \
+    $layer [ord::dbu_to_microns [expr {$g * $step}]] [expr {$g + 1}] [edge_for $origin $step $n [expr {$g + 1}]]]
+  if {$g < $min} {
+    error [format "io.tcl: %d pins %d %s tracks apart (PIN_SPACING_TRACKS) need a %.2f um %s edge,\
+      lengthen it in DIE_AREA and CORE_AREA" $n $min $layer [edge_for $origin $step $n $min] $edge]
+  }
+  set k0 [expr {($t - 1 - ($n - 1) * $g) / 2}]
+  set at {}
+  for {set i 0} {$i < $n} {incr i} {
+    set k [expr {$k0 + $i * $g}]
+    # y runs up
+    if {$axis eq "Y"} { set k [expr {$t - 1 - $k}] }
+    lappend at [ord::dbu_to_microns [expr {$origin + $k * $step}]]
+  }
+  return $at
+}
+
+# xy of a spot on an edge
+proc on_edge {edge pos} {
+  set die [[ord::get_db_block] getDieArea]
+  set w [ord::dbu_to_microns [$die dx]]
+  set h [ord::dbu_to_microns [$die dy]]
+  dict get [list left "0 $pos" right "$w $pos" top "$pos $h" bottom "$pos 0"] $edge
+}
+
+# slots along an edge, mirror opposite
+proc place {slots edge layer} {
+  set far [opposite $edge]
+  foreach slot $slots pos [spread $edge $layer [llength $slots]] {
+    foreach pin $slot side [list $edge $far] {
+      if {$pin eq ""} continue
+      place_pin -pin_name $pin -layer $layer -location [on_edge $side $pos] -force_to_die_boundary
+    }
+  }
+}
+
 lassign $::env(PIN_LAYERS) hor_layer ver_layer
-foreach {edge layer length} [list top $ver_layer [$die dx] bottom $ver_layer [$die dx] \
-                                  left $hor_layer [$die dy] right $hor_layer [$die dy]] {
-  set n [dict get $pins $edge]
-  set tracks [expr {$length / [[[ord::get_db_tech] findLayer $layer] getPitch]}]
-  puts [format "io.tcl: %-6s %3d pins, %.1f %s tracks each" $edge $n [expr {double($tracks) / $n}] $layer]
-  if {$n * $::env(PIN_SPACING_TRACKS) > $tracks} {
-    error "io.tcl: the $edge edge has $tracks $layer tracks for $n pins $::env(PIN_SPACING_TRACKS) apart.\
-      Lower CORE_UTILIZATION or change CORE_ASPECT_RATIO (height / width)."
+dict for {edge buses} $plan {
+  set slots [slots $buses $::env(ARRAY_TILE)]
+  if {$edge eq $loose} { set slots [linsert $slots [expr {[llength $slots] / 2}] {*}[loose]] }
+  place $slots $edge [expr {$edge in {left right} ? $hor_layer : $ver_layer}]
+}
+
+# every port needs a slot
+foreach bterm [signals] {
+  if {[$bterm getFirstPinPlacementStatus] eq "NONE"} {
+    error "io.tcl: [$bterm getName] has no slot, add its bus to the plan"
   }
 }
