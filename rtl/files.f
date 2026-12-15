@@ -3,6 +3,8 @@ rtl/csr/accelerator_pkg.sv
 rtl/csr/accelerator.sv
 rtl/reset_sync.sv
 rtl/delay_line.sv
+rtl/fa_n.sv
+rtl/mac_n.sv
 rtl/pe.sv
 rtl/pe_tile.sv
 rtl/systolic_array.sv

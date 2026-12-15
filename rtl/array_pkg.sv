@@ -100,13 +100,11 @@ function automatic psum_t csa(input logic [p_ACC_W-1:0] x, y, z);
     return r;
 endfunction
 
-
-function automatic psum_t mac(input logic signed [p_DW-1:0] a, input logic signed [p_DW-1:0] w, input psum_t psum);
-    booth_w_t d;
-    logic [p_ACC_W-1:0] row [p_booth_pp];
+// a * w's booth rows in place, no sign extension: row 0 ends ~s s s, the others 1 ~s, the last ones
+// up to the top. each row's +1 sits at the next one's bottom, the last row's is mac_n's
+function automatic logic [p_booth_pp-1:0][p_ACC_W-1:0] booth_rows(input logic signed [p_DW-1:0] a, input booth_w_t d);
+    logic [p_booth_pp-1:0][p_ACC_W-1:0] row;
     logic [p_DW:0] r;
-    psum_t l1, l2a, l2b, l3, l4;
-    d = booth(w);
     for (int k = 0; k < p_booth_pp; k++) begin
         r = booth_row(d[k], a);
         row[k] = '0;
@@ -122,12 +120,7 @@ function automatic psum_t mac(input logic signed [p_DW-1:0] a, input logic signe
     for (int k = 1; k < p_booth_pp; k++) begin
         row[k][2*k-2] = d[k-1].neg;
     end
-    l1 = csa(psum.s, psum.c, p_ACC_W'(d[p_booth_pp-1].neg) << (2*p_booth_pp-2));
-    l2a = csa(row[0], row[1], row[2]);
-    l2b = csa(row[3], l1.s, l1.c);
-    l3 = csa(l2a.s, l2a.c, l2b.s);
-    l4 = csa(l3.s, l3.c, l2b.c);
-    return l4;
+    return row;
 endfunction
 
 function automatic psum_link_t psum_link(input psum_t p);
