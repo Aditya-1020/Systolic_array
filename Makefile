@@ -10,16 +10,15 @@ PD ?= $(HOME)/workspace/work/asic/pd
 ORFS_FLOW ?= $(ORFS_NIX)/OpenROAD-flow-scripts/flow
 # outside the nix shell, yosys runs through it (orfs-nix/run: the recorded shell, no nix call)
 ORFS_ENV := $(if $(shell command -v openroad 2>/dev/null),,$(ORFS_NIX)/run)
-# make gl: which pd runs to simulate
+# make gl: array_top's pd run, and its tile from the release (array_top's config names the default)
 VARIANT ?= base
-TILE_VARIANT ?= base
-RESULTS := build/pd/results/asap7
+TILE_VARIANT ?= $(shell sed -n 's/^export TILE_VARIANT ?= //p' config/array_top/config.mk)
 
-filelist = $(shell sed 's/#.*//' $(1))
-RTL := $(call filelist,rtl/files.f)
+RTL := $(shell sed 's/#.*//' rtl/files.f)
 SIM_MODELS := sim/openroad_clkgate.sv fakeram/asap7/sram_sp_64x64.v
-# make freeze | check-freeze (pd/mk/freeze.mk), the other targets work without pd
-FREEZE_DIRS = rtl sim formal fakeram/asap7
+# make freeze | check-freeze (pd/mk/freeze.mk), the other targets work without pd.
+# config/pe_tile and asap7: the released tile's recipe, locked with the rtl
+FREEZE_DIRS = rtl sim formal fakeram/asap7 config/pe_tile config/asap7
 -include $(PD)/mk/freeze.mk
 
 .PHONY: help test lint formal gl clean distclean
@@ -28,7 +27,7 @@ help:
 	@echo 'verify    make test [RUN="pe array_top"] [WAVES=1]   cocotb benches (sim/run.py)'
 	@echo '          make lint | formal'
 	@echo '          make freeze | check-freeze   hash $(FREEZE_DIRS) | compare with the hashes'
-	@echo '          make gl [VARIANT=base] [TILE_VARIANT=base] gate-level simulation of the hardened array'
+	@echo '          make gl [VARIANT=base] [TILE_VARIANT=$(TILE_VARIANT)] gate-level simulation of the hardened array'
 	@echo 'harden    in $$ASIC/pd: make help'
 
 # verification
@@ -47,7 +46,7 @@ formal:
 
 gl:
 	$(PYTHON) sim/run.py --gl $(ORFS_FLOW)/platforms/asap7/verilog/stdcell \
-		$(RESULTS)/array_top/$(VARIANT)/6_final.v $(RESULTS)/pe_tile/$(TILE_VARIANT)/6_final.v
+		build/pd/results/asap7/array_top/$(VARIANT)/6_final.v build/pd/release/pe_tile/$(TILE_VARIANT)/6_final.v
 
 # sim and proof outputs, pd runs stay (make clean_all in $ASIC/pd)
 clean:
@@ -55,6 +54,5 @@ clean:
 	find sim config -name __pycache__ -type d -prune -exec rm -rf {} +
 
 # everything: pd runs, the qor history and released tiles too
-distclean:
+distclean: clean
 	rm -rf build
-	find sim config -name __pycache__ -type d -prune -exec rm -rf {} +
